@@ -1,0 +1,8 @@
+Video del hero (recorrido de 24 s por la planta baja, sin audio).
+
+  hero-1080.mp4    escritorio y tableta, 1920 x 1080, 3.9 MB
+  hero-movil.mp4   telefono en vertical, 720 x 1280, 1.7 MB
+
+El original de 4K (121 MB) no se incluye. Si quieres cambiar el video, reemplaza estos archivos
+o cambia los nombres en js/data/gym.js, dentro de heroVideo.sources.
+La receta de ffmpeg esta en README.md, apartado "Video del hero".

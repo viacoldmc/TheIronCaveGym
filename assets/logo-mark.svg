@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>The Iron Cave</title>
+  <rect width="64" height="64" rx="0" fill="#08080A"/>
+  <path d="M13 58V32a19 19 0 0 1 38 0v26" stroke="#EFEDE8" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M23 58V33a9 9 0 0 1 18 0v25" stroke="#EFEDE8" stroke-opacity=".5" stroke-width="3"/>
+  <rect x="2" y="35" width="60" height="5" fill="#FF6B2C"/>
+  <rect x="3" y="24" width="6" height="27" fill="#EFEDE8"/>
+  <rect x="55" y="24" width="6" height="27" fill="#EFEDE8"/>
+</svg>

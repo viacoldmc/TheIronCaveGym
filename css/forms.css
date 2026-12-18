@@ -1,0 +1,83 @@
+/* Controles de formulario compartidos: campos, selects, segmentados, errores, avisos */
+
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field > label, .field-label {
+  font-weight: 600; font-size: 0.9375rem; color: var(--c-bone);
+}
+.field-hint { font-size: 0.875rem; color: var(--c-ash); }
+
+.input, .select {
+  width: 100%; min-height: var(--tap);
+  padding: 0 14px;
+  background: var(--c-slab); color: var(--c-bone);
+  border: 1px solid var(--c-edge); border-radius: var(--r);
+  font: inherit; font-size: 1rem; /* 16px evita el zoom automático en iOS */
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.input::placeholder { color: var(--c-dim); opacity: 1; }
+.input:hover, .select:hover { border-color: var(--c-ash); }
+.input:focus-visible, .select:focus-visible { outline-offset: 2px; border-color: var(--c-bone); }
+.select {
+  appearance: none; padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='%23efede8' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 18px;
+}
+.select option { background: var(--c-slab); color: var(--c-bone); }
+.input[aria-invalid='true'], .select[aria-invalid='true'] { border-color: var(--c-alert); border-width: 2px; }
+.input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
+.input[type='number']::-webkit-outer-spin-button, .input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.input-unit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.input-unit .input { border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.input-unit .unit {
+  display: grid; place-items: center; min-width: 52px; padding: 0 12px;
+  background: var(--c-slab-2); color: var(--c-ash); font-weight: 600;
+  border: 1px solid var(--c-edge); border-left: 1px solid var(--c-seam); border-radius: 0 var(--r) var(--r) 0;
+}
+.input-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.field-error, .error-summary {
+  display: flex; align-items: flex-start; gap: 8px;
+  color: var(--c-alert); font-size: 0.9375rem; font-weight: 500; line-height: 1.4;
+}
+.field-error[hidden], .error-summary[hidden] { display: none; }
+.field-error .ico, .error-summary .ico { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.error-summary { padding: 12px 14px; border: 1px solid var(--c-alert); border-radius: var(--r); background: rgba(255, 133, 119, 0.08); }
+
+/* Control segmentado (radios que parecen botones). Cada opción mantiene su radio real para el teclado. */
+.segmented { display: flex; flex-wrap: wrap; gap: 0; border: 0; padding: 0; margin: 0; }
+.segmented legend { padding: 0; margin-bottom: 8px; font-weight: 600; font-size: 0.9375rem; }
+.segmented .seg {
+  position: relative; flex: 1 1 0; min-width: 0;
+}
+.segmented .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.segmented .seg span {
+  display: grid; place-items: center; text-align: center;
+  min-height: var(--tap); padding: 6px 12px;
+  border: 1px solid var(--c-edge); margin-left: -1px;
+  background: var(--c-slab); color: var(--c-ash); font-weight: 600;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.segmented .seg:first-of-type span { margin-left: 0; border-radius: var(--r) 0 0 var(--r); }
+.segmented .seg:last-of-type span { border-radius: 0 var(--r) var(--r) 0; }
+.segmented .seg input:checked + span { background: var(--c-bone); border-color: var(--c-bone); color: var(--c-void); position: relative; z-index: 1; }
+.segmented .seg input:focus-visible + span { outline: 2px solid var(--c-bone); outline-offset: 3px; z-index: 2; }
+@media (hover: hover) and (pointer: fine) { .segmented .seg input:not(:checked):hover + span { background: var(--c-slab-2); color: var(--c-bone); } }
+
+/* Casillas */
+.check-row { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; }
+.check-row input { width: 22px; height: 22px; margin: 0; accent-color: var(--c-ember); flex: none; }
+
+.form-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn-block { width: 100%; }
+
+/* Avisos */
+.callout {
+  display: flex; gap: 12px; padding: 14px 16px;
+  border: 1px solid var(--c-seam); border-radius: var(--r); background: var(--c-slab);
+  font-size: 0.9375rem; color: var(--c-ash);
+}
+.callout .ico { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--c-bone); }
+.callout strong { color: var(--c-bone); }
+.callout-warn { border-color: var(--c-alert); }
+.callout-warn .ico { color: var(--c-alert); }

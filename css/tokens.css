@@ -1,0 +1,85 @@
+/* The Iron Cave · tokens de diseño. Paleta y tipografía documentadas en DESIGN.md */
+
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('../assets/fonts/big-shoulders-display-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('../assets/fonts/barlow-latin-400-normal.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('../assets/fonts/barlow-latin-500-normal.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('../assets/fonts/barlow-latin-600-normal.woff2') format('woff2');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('../assets/fonts/barlow-latin-700-normal.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+:root {
+  /* Superficies */
+  --c-void: #08080a;
+  --c-cave: #0e0e10;
+  --c-slab: #151518;
+  --c-slab-2: #1c1c20;
+  --c-seam: #2a2a2f;
+  --c-edge: #6e6e76;
+
+  /* Texto */
+  --c-bone: #efede8;
+  --c-ash: #b4b4b9;
+  --c-dim: #8e8e95;
+
+  /* Acento único y estado de error */
+  --c-ember: #ff6b2c;
+  --c-ember-hi: #ff8548;
+  --c-alert: #ff8577;
+  --c-led: #ffffff;
+
+  /* Tipografía */
+  --f-display: 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', Impact, sans-serif;
+  --f-text: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Forma y medidas */
+  --r: 2px;
+  --gutter: clamp(16px, 4.5vw, 44px);
+  --max: 1320px;
+  --header-h: 60px;
+  --tap: 48px;
+
+  /* Espacio de secciones (Mi Cueva y pie; la vista pública usa una pantalla por sección) */
+  --section-y: clamp(64px, 11vw, 144px);
+
+  /* Una pantalla por sección: alto visible menos la cabecera fija. Todo escala con el alto de la ventana. */
+  --screen-h: calc(100svh - var(--header-h));
+  --pad-y: clamp(10px, 2.2svh, 30px);
+  --head-gap: clamp(8px, 1.8svh, 22px);
+  --h2-size: clamp(2.125rem, min(6.4vw, 7.2svh), 4.75rem);
+  --head-h: calc(var(--h2-size) * 0.9 + 16px + var(--head-gap));
+
+  /* Luz */
+  --led-glow: 0 0 14px rgba(255, 255, 255, 0.4);
+
+  /* Espera de la entrada del hero: lo que tardan en empezar a abrirse las puertas de la entrada animada, contado desde que
+   * la vista es visible = (OPEN - COVER) x duración de la landing en css/intro.css (0.66 - 0.16) x 1800 ms. Sin JS no hay entrada. */
+  --hero-wait: 0ms;
+}
+html.js { --hero-wait: 900ms; }
+@media (prefers-reduced-motion: reduce) { html.js { --hero-wait: 0ms; } }

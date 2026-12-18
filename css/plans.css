@@ -1,0 +1,82 @@
+/* Planes: una tabla con los cuatro planes a la vista, pensada para caber en una pantalla.
+ * Los espacios verticales siguen al alto de la ventana (svh). En teléfono (menos de 760 px) cada plan mide unos 60 px,
+ * así que se usan los textos cortos (.t-short) y una letra más chica. */
+
+.plans-table-wrap { border: 1px solid var(--c-seam); background: var(--c-void); }
+.plans-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.plans-table th, .plans-table td { text-align: left; vertical-align: middle; }
+.plans-table .c-rail { width: 2.25rem; }
+.plans-table .c-label { width: 22%; }
+
+.t-short { display: none; }
+
+.plan-col { padding: clamp(6px, 1.4svh, 16px) 16px clamp(4px, 1svh, 10px); border-bottom: 1px solid var(--c-seam); vertical-align: top; background: var(--c-void); }
+/* Nombre y, si el plan es para más de una persona, el aviso en la misma línea; debajo el precio */
+.plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; }
+.plan-name { font-size: clamp(1.625rem, min(3.2vw, 4.8svh), 2.625rem); line-height: 0.95; }
+.plan-people { font-size: 0.8125rem; color: var(--c-ash); line-height: 1.2; }
+.plan-price { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; line-height: 1.1; }
+.plan-price .amount { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.25rem, min(2.2vw, 3.6svh), 1.875rem); font-variant-numeric: tabular-nums; }
+.plan-price .per { font-size: 0.8125rem; color: var(--c-ash); }
+
+/* Nombre del grupo en vertical, a lo alto de sus filas */
+.group-tag {
+  padding: 0; width: 2.25rem; text-align: center; vertical-align: middle;
+  background: var(--c-cave); border-right: 1px solid var(--c-seam); border-bottom: 1px solid var(--c-seam);
+  font-family: var(--f-display); font-weight: 800; font-size: 0.9375rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-ash);
+}
+.group-tag span { display: block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; margin-inline: auto; }
+.plans-table tbody td, .plans-table tbody .row-label { padding: clamp(2px, 0.75svh, 9px) 16px; border-bottom: 1px solid var(--c-seam); line-height: 1.2; }
+.plans-table tbody:last-of-type tr:last-child > * { border-bottom: 0; }
+.row-label { font-weight: 600; font-size: 0.9375rem; color: var(--c-bone); }
+.cell-text { font-size: 0.9375rem; line-height: 1.2; color: var(--c-bone); }
+.cell-yes, .cell-no { display: inline-flex; vertical-align: middle; line-height: 0; }
+.cell-yes { color: var(--c-bone); }
+.cell-no { color: var(--c-dim); }
+.cell-yes .ico, .cell-no .ico { width: 18px; height: 18px; }
+
+/* Primera columna con su propio tono para que los datos se lean en filas */
+.plans-table tbody .row-label { background: var(--c-cave); }
+.plans-table tfoot td { padding: clamp(4px, 0.9svh, 12px) 16px; border-top: 1px solid var(--c-seam); }
+.plans-table .btn { padding: 6px 10px; min-height: 40px; white-space: normal; text-align: center; line-height: 1.15; }
+.plans-all { padding: 6px 16px 8px; border-top: 1px solid var(--c-seam); font-size: 0.8125rem; line-height: 1.35; color: var(--c-ash); }
+
+@media (hover: hover) and (pointer: fine) {
+  .plans-table tbody tr:hover > td, .plans-table tbody tr:hover > .row-label { background: var(--c-slab); }
+}
+@media (pointer: coarse) { .plans-table .btn { min-height: 44px; } }
+
+/* Teléfono: cuatro columnas de unos 60 px */
+@media (max-width: 759px) {
+  .t-long { display: none; }
+  .t-short { display: inline; }
+  .plans-table .c-rail { width: 1.5rem; }
+  .plans-table .c-label { width: 25%; }
+  .group-tag { width: 1.5rem; font-size: 0.75rem; letter-spacing: 0.04em; }
+  .plan-col { padding: 6px 3px 5px 4px; }
+  .plan-head { grid-template-columns: minmax(0, 1fr); }
+  .plan-name { font-size: 1.3125rem; }
+  .plan-people { font-size: 0.6875rem; grid-row: 3; margin-top: 1px; }
+  .plan-price { flex-direction: column; margin-top: 2px; gap: 0; }
+  .plan-price .amount { font-size: 1.0625rem; }
+  .plan-price .per { font-size: 0.6875rem; }
+  .plans-table tbody td, .plans-table tbody .row-label { padding: 3px 3px 3px 4px; }
+  .plans-table tbody .row-label { padding-left: 8px; }
+  .row-label, .cell-text { font-size: 0.75rem; line-height: 1.15; }
+  .cell-yes .ico, .cell-no .ico { width: 16px; height: 16px; }
+  .plans-table tfoot td { padding: 6px 3px 6px 4px; }
+  .plans-table .btn { padding: 4px 2px; font-size: 0.75rem; min-height: 44px; }
+  .plans-all { padding: 6px 8px 7px; font-size: 0.6875rem; }
+}
+
+/* Diálogo de simulación */
+.dlg-plan { --dlg-w: 560px; }
+.plan-form { display: grid; gap: 18px; }
+.plan-done { display: grid; gap: 16px; justify-items: start; outline-offset: 6px; }
+.plan-done .display { font-size: 2.5rem; }
+.plan-done p { color: var(--c-ash); max-width: 52ch; }
+.plan-done strong { color: var(--c-bone); }
+.done-summary { display: grid; gap: 0; width: 100%; border-top: 1px solid var(--c-seam); }
+.done-summary > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--c-seam); }
+.done-summary dt { color: var(--c-ash); }
+.done-summary dd { font-weight: 600; }
