@@ -172,9 +172,10 @@
             </div>
             <div class="section-head-side reveal" style="--i:1">
               <p class="note" data-demo="plans">Precios inventados. Ningún botón contrata ni cobra.</p>
+              <button class="btn btn-secondary" type="button" id="plans-compare">Comparar los cuatro planes</button>
             </div>
           </header>
-          <div class="plans-table-wrap reveal" id="plans-wrap"></div>
+          <div class="plans-grid-wrap reveal" id="plans-wrap"></div>
         </div>
       </section>
 
@@ -237,14 +238,12 @@
           <header class="personal-head">
             <h1 id="personal-title" class="display">Mi Cueva</h1>
             <span class="led" aria-hidden="true"></span>
-            <p class="personal-lede">Un calendario de asistencia y tres calculadoras para tu entrenamiento.</p>
           </header>
 
           <div class="local-notice" role="note">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H4zM9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
             <div>
-              <p><strong>Tus datos se quedan en este navegador y en este dispositivo.</strong> No es una cuenta, no se sincroniza y The Iron Cave no los recibe.</p>
-              <p>Si borras los datos de navegación o cambias de equipo, se pierden. En «Mis datos» puedes exportar una copia. La asistencia la marcas tú: el gimnasio no la verifica.</p>
+              <p><strong>Tus datos se quedan en este navegador.</strong> Sin cuenta ni servidor. En «Mis datos» puedes descargar una copia.</p>
               <p class="storage-warning" id="storage-warning" hidden></p>
             </div>
           </div>
@@ -359,7 +358,7 @@
       <header class="dlg-head">
         <div>
           <h2 class="display" id="dlg-plan-title">Simular solicitud</h2>
-          <p class="dlg-sub">Esto es una simulación. No se envía nada, no se cobra nada y nadie se inscribe.</p>
+          <p class="dlg-sub" id="dlg-plan-sub">Esto es una simulación. No se envía nada, no se cobra nada y nadie se inscribe.</p>
         </div>
         <button class="btn btn-ghost" type="button" data-close>Cerrar</button>
       </header>
@@ -386,6 +385,7 @@
   <script src="js/classes.js"></script>
   <script src="js/plans.js"></script>
   <script src="js/fields.js"></script>
+  <script src="js/wizard.js"></script>
   <script src="js/tool-macros.js"></script>
   <script src="js/tool-imc.js"></script>
   <script src="js/tool-rm1.js"></script>

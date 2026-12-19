@@ -1,5 +1,6 @@
 /* Mi Cueva · Calendario de asistencia y rachas.
- * Las reglas de la racha están en js/calc.js (computeStreaks, dayStatus) y tienen pruebas en tests/. */
+ * Las reglas de la racha están en js/calc.js (computeStreaks, dayStatus) y tienen pruebas en tests/.
+ * Pantalla principal: la racha, el botón de hoy y el mes. Los ajustes (inicio, días de descanso, fechas excluidas) van plegados. */
 (function (IC) {
   'use strict';
   var ui = IC.ui, calc = IC.calc, store = IC.store;
@@ -9,24 +10,19 @@
     { n: 1, short: 'Lun', long: 'Lunes' }, { n: 2, short: 'Mar', long: 'Martes' }, { n: 3, short: 'Mié', long: 'Miércoles' },
     { n: 4, short: 'Jue', long: 'Jueves' }, { n: 5, short: 'Vie', long: 'Viernes' }, { n: 6, short: 'Sáb', long: 'Sábado' }, { n: 0, short: 'Dom', long: 'Domingo' }
   ];
-  var PRESETS = [
-    { id: 'none', label: 'Ninguno', days: [] },
-    { id: 'weekend', label: 'Sábados y domingos', days: [0, 6] },
-    { id: 'sat', label: 'Solo sábados', days: [6] },
-    { id: 'sun', label: 'Solo domingos', days: [0] }
-  ];
   var STATUS_TEXT = {
     attended: 'asistencia registrada', pending: 'sin registrar todavía', missed: 'sin asistencia registrada',
     excluded: 'día excluido, no cuenta', 'before-start': 'anterior al inicio del seguimiento', future: 'día que aún no llega'
   };
   var MONTH_FMT = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' });
-  var MONTH_NAME = new Intl.DateTimeFormat('es-MX', { month: 'long' });
 
-  var host, grid, monthLabel, msgEl, view = null, focusIso = null, mode = 'mark';
+  var host, grid, monthLabel, msgEl, view = null, focusIso = null;
 
   function cfg() { return store.get().attendance; }
   function q(sel) { return host.querySelector(sel); }
-  function say(text) { msgEl.textContent = text.charAt(0).toUpperCase() + text.slice(1); }
+  var HINT = 'Toca un día para marcar o quitar tu asistencia.';
+  function say(text) { msgEl.classList.remove('is-hint'); msgEl.textContent = text.charAt(0).toUpperCase() + text.slice(1); }
+  function hint() { msgEl.classList.add('is-hint'); msgEl.textContent = HINT; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function monthOf(iso) { var d = calc.parseISO(iso); return { y: d.getFullYear(), m: d.getMonth() }; }
   function inView(iso) { var v = monthOf(iso); return v.y === view.y && v.m === view.m; }
@@ -40,109 +36,87 @@
     host = document.getElementById('cal-mount');
     host.innerHTML =
       '<div class="cal">' +
-      '<p class="cal-intro">Marca los días en que entrenaste. La racha cuenta días programados seguidos con asistencia. Los días que excluyas ni suman ni la rompen.</p>' +
       '<div class="cal-stats" id="cal-stats" aria-label="Resumen de asistencia"></div>' +
+      '<div class="cal-today" id="cal-today"></div>' +
 
-      '<div class="cal-main">' +
-        '<div class="cal-panel">' +
-          '<div class="cal-toolbar">' +
-            '<div class="cal-nav">' +
-              '<button type="button" class="map-btn" data-act="prev" aria-label="Mes anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>' +
-              '<h3 class="cal-month" id="cal-month" aria-live="polite"></h3>' +
-              '<button type="button" class="map-btn" data-act="next" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>' +
-              '<button type="button" class="map-btn map-btn-text" data-act="today">Hoy</button>' +
-            '</div>' +
-            '<fieldset class="segmented cal-mode"><legend>Al tocar un día</legend>' +
-              '<label class="seg"><input type="radio" name="cal-mode" value="mark" checked><span>Registrar asistencia</span></label>' +
-              '<label class="seg"><input type="radio" name="cal-mode" value="exclude"><span>Excluir fecha</span></label>' +
-            '</fieldset>' +
-          '</div>' +
-          '<table class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-month"></table>' +
-          '<p class="cal-msg" id="cal-msg" role="status" aria-live="polite"></p>' +
-          '<ul class="cal-legend" aria-label="Leyenda del calendario">' +
-            '<li><span class="day-key is-attended">' + ui.icon.check + '</span>Asistencia registrada</li>' +
-            '<li><span class="day-key is-pending"></span>Hoy, sin registrar</li>' +
-            '<li><span class="day-key is-missed">' + ui.icon.x + '</span>Sin asistencia</li>' +
-            '<li><span class="day-key is-excluded">' + ui.icon.dash + '</span>Excluido, no cuenta</li>' +
-            '<li><span class="day-key is-off"></span>Fuera del seguimiento</li>' +
-          '</ul>' +
+      '<div class="cal-panel">' +
+        '<div class="cal-nav">' +
+          '<button type="button" class="map-btn" data-act="prev" aria-label="Mes anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>' +
+          '<h3 class="cal-month" id="cal-month" aria-live="polite"></h3>' +
+          '<button type="button" class="map-btn" data-act="next" aria-label="Mes siguiente"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>' +
+          '<button type="button" class="map-btn map-btn-text" data-act="goto-today" hidden>Hoy</button>' +
         '</div>' +
-
-        '<div class="cal-settings">' +
-          '<section class="cal-set" aria-labelledby="cs-start">' +
-            '<h3 id="cs-start">Fecha de inicio</h3>' +
-            '<div class="field" data-field="start"><label for="cal-start">El seguimiento cuenta desde</label>' +
-              '<input class="input" id="cal-start" type="date" min="2000-01-01" max="2100-12-31">' +
-              '<p class="field-hint" id="cal-start-hint">Los días anteriores no cuentan ni rompen la racha.</p>' +
-              '<p class="field-error" id="cal-start-err" hidden></p></div>' +
-          '</section>' +
-
-          '<section class="cal-set" aria-labelledby="cs-wd">' +
-            '<fieldset class="cal-wd"><legend id="cs-wd" class="set-title">Días de la semana que no entrenas</legend>' +
-              '<p class="field-hint">Marca los días que quedan fuera del cálculo, por ejemplo el descanso fijo.</p>' +
-              '<div class="wd-grid">' + WEEK.map(function (w) {
-                return '<label class="check-row"><input type="checkbox" name="cal-wd" value="' + w.n + '"><span>' + w.long + '</span></label>';
-              }).join('') + '</div>' +
-              '<div class="preset-row" role="group" aria-label="Atajos de días excluidos">' + PRESETS.map(function (p) {
-                return '<button type="button" class="chip-btn" data-preset="' + p.id + '" aria-pressed="false">' + p.label + '</button>';
-              }).join('') + '</div>' +
-            '</fieldset>' +
-          '</section>' +
-
-          '<section class="cal-set" aria-labelledby="cs-dates">' +
-            '<h3 id="cs-dates">Fechas sueltas excluidas</h3>' +
-            '<p class="field-hint">Vacaciones, un feriado o una semana de viaje. También puedes tocar un día del calendario con «Excluir fecha» activado.</p>' +
-            '<form class="date-form" id="cal-ex-form" novalidate>' +
-              '<div class="field" data-field="exfrom"><label for="cal-ex-from">Desde</label><input class="input" id="cal-ex-from" type="date" min="2000-01-01" max="2100-12-31"></div>' +
-              '<div class="field" data-field="exto"><label for="cal-ex-to">Hasta <span class="optional">(opcional)</span></label><input class="input" id="cal-ex-to" type="date" min="2000-01-01" max="2100-12-31"></div>' +
-              '<button type="submit" class="btn btn-secondary">Excluir fechas</button>' +
-              '<p class="field-error" id="cal-ex-err" hidden></p>' +
-            '</form>' +
-            '<ul class="ex-list" id="cal-ex-list"></ul>' +
-          '</section>' +
-        '</div>' +
+        '<p class="cal-msg" id="cal-msg" role="status" aria-live="polite"></p>' +
+        '<table class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-month"></table>' +
+        '<ul class="cal-legend" aria-label="Leyenda del calendario">' +
+          '<li><span class="day-key is-attended">' + ui.icon.check + '</span>Asististe</li>' +
+          '<li><span class="day-key is-missed">' + ui.icon.x + '</span>No asististe</li>' +
+          '<li><span class="day-key is-excluded">' + ui.icon.dash + '</span>Excluido</li>' +
+          '<li><span class="day-key is-pending"></span>Hoy</li>' +
+        '</ul>' +
       '</div>' +
 
-      '<details class="method"><summary>Cómo se calcula la racha</summary><div class="method-body"><ol>' +
-        '<li>Un día está «programado» salvo que lo excluyas. Solo cuentan los días desde tu fecha de inicio.</li>' +
-        '<li>Cada día programado con asistencia registrada suma uno a la racha.</li>' +
-        '<li>Un día programado sin asistencia rompe la racha cuando termina. El día de hoy no la rompe mientras no acabe, así que puedes registrarlo hasta el final del día.</li>' +
-        '<li>Los días excluidos (por día de la semana o por fecha) ni suman ni rompen. Si excluyes un día que ya habías marcado, deja de contar.</li>' +
-        '<li>Todo se recalcula cada vez que cambias una marca, una exclusión o la fecha de inicio.</li>' +
-      '</ol></div></details>' +
-      '<p class="note">El registro es manual: tú marcas cada día y nadie lo verifica. Se guarda solo en este navegador y en este dispositivo.</p>' +
+      '<details class="method cal-set" id="cal-set"><summary>Ajustes del seguimiento</summary><div class="cal-set-body">' +
+        '<section aria-labelledby="cs-start">' +
+          '<h3 id="cs-start">Fecha de inicio</h3>' +
+          '<div class="field" data-field="start"><label for="cal-start">El seguimiento cuenta desde</label>' +
+            '<input class="input" id="cal-start" type="date" min="2000-01-01" max="2100-12-31">' +
+            '<p class="field-hint" id="cal-start-hint">Los días anteriores no cuentan ni rompen la racha.</p>' +
+            '<p class="field-error" id="cal-start-err" hidden></p></div>' +
+        '</section>' +
+        '<fieldset class="cal-wd"><legend id="cs-wd" class="set-title">Días de descanso fijo</legend>' +
+          '<p class="field-hint">Los días que marques no suman ni rompen la racha.</p>' +
+          '<div class="wd-grid">' + WEEK.map(function (w) {
+            return '<label class="check-row"><input type="checkbox" name="cal-wd" value="' + w.n + '"><span>' + w.long + '</span></label>';
+          }).join('') + '</div>' +
+        '</fieldset>' +
+        '<section aria-labelledby="cs-dates">' +
+          '<h3 id="cs-dates">Fechas sueltas excluidas</h3>' +
+          '<p class="field-hint">Vacaciones, un feriado o un viaje.</p>' +
+          '<form class="date-form" id="cal-ex-form" novalidate>' +
+            '<div class="field" data-field="exfrom"><label for="cal-ex-from">Desde</label><input class="input" id="cal-ex-from" type="date" min="2000-01-01" max="2100-12-31"></div>' +
+            '<div class="field" data-field="exto"><label for="cal-ex-to">Hasta <span class="optional">(opcional)</span></label><input class="input" id="cal-ex-to" type="date" min="2000-01-01" max="2100-12-31"></div>' +
+            '<button type="submit" class="btn btn-secondary">Excluir fechas</button>' +
+            '<p class="field-error" id="cal-ex-err" hidden></p>' +
+          '</form>' +
+          '<ul class="ex-list" id="cal-ex-list"></ul>' +
+        '</section>' +
+        '<p class="note">Cómo cuenta la racha: cada día programado con asistencia suma uno, y un día programado sin asistencia la rompe cuando termina (el de hoy no la rompe hasta que acabe). Los días excluidos ni suman ni rompen.</p>' +
+      '</div></details>' +
+      '<p class="note">El registro es manual: tú marcas cada día y nadie lo verifica. Se guarda solo en este navegador.</p>' +
       '</div>';
 
     grid = q('#cal-grid'); monthLabel = q('#cal-month'); msgEl = q('#cal-msg');
     bind();
   }
 
-  /* ---------- Estadísticas ---------- */
+  /* ---------- Racha y botón de hoy ---------- */
   function renderStats() {
     var c = cfg(), today = ui.today();
     var s = calc.computeStreaks(c, today);
-    var v = view || monthOf(today);
-    var ms = calc.monthSummary(v.y, v.m, c, today);
-    var todayStatus = calc.dayStatus(today, c, today);
-    var note = '';
-    if (!c.start) note = '';
-    else if (c.start > today) note = 'El seguimiento empieza el ' + ui.dateLong(c.start) + '. Hasta entonces no se cuenta nada.';
-    else if (todayStatus === 'pending') note = 'Hoy todavía no registras asistencia. Puedes hacerlo sin perder la racha.';
-    else if (todayStatus === 'excluded') note = 'Hoy es un día excluido: no suma ni rompe la racha.';
-    else if (todayStatus === 'attended') note = 'Hoy ya quedó registrado.';
-
     function stat(label, n, unit) {
       return '<div class="stat"><span class="stat-num">' + ui.number(n) + '</span><span class="stat-label">' + label + '</span><span class="stat-unit">' + unit + '</span></div>';
     }
-    var monthText = ms.scheduled
-      ? plural(ms.attended, 'asistencia', 'asistencias') + ' en ' + plural(ms.scheduled, 'día programado', 'días programados') + ' de ' + MONTH_NAME.format(new Date(v.y, v.m, 1)) + ' hasta hoy.'
-      : 'Sin días programados en ' + MONTH_NAME.format(new Date(v.y, v.m, 1)) + ' hasta hoy.';
     q('#cal-stats').innerHTML =
       stat('Racha actual', s.current, s.current === 1 ? 'día' : 'días') +
       stat('Mejor racha', s.best, s.best === 1 ? 'día' : 'días') +
-      stat('Asistencias', s.total, s.total === 1 ? 'en total' : 'en total') +
-      '<p class="stat-note">' + ui.esc(monthText) + (note ? ' ' + ui.esc(note) : '') + '</p>';
+      stat('Asistencias', s.total, 'en total');
     return s;
+  }
+
+  function renderToday() {
+    var c = cfg(), today = ui.today(), st = calc.dayStatus(today, c, today);
+    var text, btn = '';
+    if (c.start && c.start > today) text = 'El seguimiento empieza el ' + ui.dateLong(c.start) + '.';
+    else if (st === 'excluded') text = 'Hoy es un día excluido: no suma ni rompe la racha.';
+    else if (st === 'attended') {
+      text = 'Hoy ya quedó registrado.';
+      btn = '<button type="button" class="btn btn-secondary" data-act="today-toggle">Quitar asistencia de hoy</button>';
+    } else {
+      text = 'Hoy todavía no registras asistencia.';
+      btn = '<button type="button" class="btn btn-primary" data-act="today-toggle">Registrar asistencia de hoy</button>';
+    }
+    q('#cal-today').innerHTML = '<p class="cal-today-text"><strong>' + ui.esc(ui.dateLong(today)) + '</strong><span>' + ui.esc(text) + '</span></p>' + btn;
   }
 
   /* ---------- Calendario ---------- */
@@ -150,7 +124,8 @@
     var icon = st === 'attended' ? ui.icon.check : st === 'missed' ? ui.icon.x : st === 'excluded' ? ui.icon.dash : '';
     var isToday = iso === today;
     var label = ui.dateLong(iso) + ', ' + (isToday ? 'hoy, ' : '') + STATUS_TEXT[st];
-    return '<td role="gridcell"><button type="button" class="day is-' + st + (isToday ? ' is-today' : '') + '" data-iso="' + iso + '" data-status="' + st + '" tabindex="' + (tab ? 0 : -1) + '" aria-label="' + ui.esc(label) + '">' +
+    return '<td role="gridcell"><button type="button" class="day is-' + st + (isToday ? ' is-today' : '') + '" data-iso="' + iso + '" data-status="' + st + '" tabindex="' + (tab ? 0 : -1) + '"' +
+      (st === 'future' ? ' aria-disabled="true"' : '') + ' aria-label="' + ui.esc(label) + '">' +
       '<span class="d-num">' + Number(iso.slice(8)) + '</span><span class="d-mark">' + icon + '</span></button></td>';
   }
 
@@ -181,9 +156,8 @@
     focusIso = iso;
     if (!inView(iso)) view = monthOf(iso);
     renderGrid();
-    renderStats();
     var b = grid.querySelector('[data-iso="' + iso + '"]');
-    if (b) b.focus();
+    if (b) b.focus({ preventScroll: true });
   }
 
   /* ---------- Ajustes ---------- */
@@ -192,69 +166,73 @@
     var start = q('#cal-start');
     if (document.activeElement !== start) start.value = c.start || '';
     ui.qsa('input[name="cal-wd"]', host).forEach(function (cb) { cb.checked = c.excludedWeekdays.indexOf(+cb.value) >= 0; });
-    ui.qsa('[data-preset]', host).forEach(function (b) {
-      var p = PRESETS.filter(function (x) { return x.id === b.getAttribute('data-preset'); })[0];
-      var same = p.days.length === c.excludedWeekdays.length && p.days.every(function (n) { return c.excludedWeekdays.indexOf(n) >= 0; });
-      b.setAttribute('aria-pressed', String(same));
-    });
     var ranges = calc.groupRanges(c.excludedDates);
     q('#cal-ex-list').innerHTML = ranges.length
       ? ranges.map(function (r) {
           return '<li><span>' + ui.esc(rangeLabel(r.from, r.to)) + '<span class="ex-count"> (' + plural(r.count, 'día', 'días') + ')</span></span>' +
             '<button type="button" class="btn btn-ghost" data-remove-from="' + r.from + '" data-remove-to="' + r.to + '" aria-label="Quitar la exclusión de ' + ui.esc(rangeLabel(r.from, r.to)) + '">Quitar</button></li>';
         }).join('')
-      : '<li class="ex-empty">Todavía no excluyes fechas sueltas. Las que agregues aparecerán aquí.</li>';
+      : '<li class="ex-empty">Todavía no excluyes fechas sueltas.</li>';
   }
 
+  /* Repinta todo. Con { focus: true } el foco vuelve al día activo sin mover la página. */
   function renderAll(opts) {
     if (!view) view = monthOf(ui.today());
     renderGrid();
     renderStats();
+    renderToday();
     renderSettings();
+    q('[data-act="goto-today"]').hidden = inView(ui.today());
     if (opts && opts.focus) {
       var b = grid.querySelector('[data-iso="' + focusIso + '"]');
-      if (b) b.focus();
+      if (b) b.focus({ preventScroll: true });
     }
   }
 
   /* ---------- Acciones sobre el calendario ---------- */
-  function activate(iso) {
-    focusIso = iso;
-    if (mode === 'exclude') return toggleExclude(iso);
-    var c = cfg(), today = ui.today(), st = calc.dayStatus(iso, c, today);
-    var nice = ui.dateLong(iso);
-    if (st === 'before-start') { say(nice + ' es anterior a tu fecha de inicio (' + ui.dateShort(c.start) + '), así que no se puede registrar. Cambia la fecha de inicio si quieres contarlo.'); return renderAll({ focus: true }); }
-    if (st === 'future') { say(nice + ' todavía no llega. Solo puedes registrar hoy o días pasados.'); return renderAll({ focus: true }); }
-    if (st === 'excluded') {
-      var why = c.excludedWeekdays.indexOf(calc.weekdayOf(iso)) >= 0 ? 'por la regla de los ' + weekdayPlural(iso) : 'por la fecha excluida';
-      say(nice + ' está excluido ' + why + ' y no cuenta. Quita la exclusión si entrenaste ese día.');
-      return renderAll({ focus: true });
-    }
-    var adding = st !== 'attended';
+  function setAttendance(iso, adding) {
     store.update(function (s) {
       var days = s.attendance.days, idx = days.indexOf(iso);
       if (adding && idx < 0) days.push(iso);
       if (!adding && idx >= 0) days.splice(idx, 1);
     });
+  }
+
+  function activate(iso) {
+    focusIso = iso;
+    var c = cfg(), today = ui.today(), st = calc.dayStatus(iso, c, today);
+    var nice = ui.dateLong(iso);
+    if (st === 'future') { say(nice + ' todavía no llega. Solo puedes registrar hoy o días pasados.'); return renderAll({ focus: true }); }
+    if (st === 'excluded') {
+      var why = c.excludedWeekdays.indexOf(calc.weekdayOf(iso)) >= 0 ? 'la regla de los ' + weekdayPlural(iso) : 'una fecha excluida';
+      say(nice + ' está excluido por ' + why + '. Cámbialo en Ajustes del seguimiento.');
+      return renderAll({ focus: true });
+    }
+    var moved = false;
+    if (st === 'before-start') {
+      // Marcar un día anterior al inicio mueve el inicio hasta ese día: es lo que quien toca ese día quiere decir.
+      store.update(function (s) { s.attendance.start = iso; });
+      moved = true;
+    }
+    var adding = moved || st !== 'attended';
+    setAttendance(iso, adding);
     var streak = calc.computeStreaks(cfg(), ui.today());
-    say((adding ? 'Asistencia registrada: ' : 'Asistencia quitada: ') + nice + '. Racha actual: ' + plural(streak.current, 'día', 'días') + '.');
+    say((adding ? 'Asistencia registrada' : 'Asistencia quitada') + ': ' + ui.dateShort(iso) + '.' + (moved ? ' El seguimiento ahora empieza ese día.' : '') + ' Racha actual: ' + plural(streak.current, 'día', 'días') + '.');
     renderAll({ focus: true });
   }
 
-  function toggleExclude(iso) {
-    var c = cfg(), nice = ui.dateLong(iso), wd = calc.weekdayOf(iso);
-    var byRule = c.excludedWeekdays.indexOf(wd) >= 0, byDate = c.excludedDates.indexOf(iso) >= 0;
-    if (byRule && !byDate) {
-      say(nice + ' queda excluido por la regla de los ' + weekdayPlural(iso) + '. Para incluirlo, desmarca ese día en «Días de la semana que no entrenas».');
-      return renderAll({ focus: true });
-    }
-    store.update(function (s) {
-      var list = s.attendance.excludedDates, idx = list.indexOf(iso);
-      if (idx >= 0) list.splice(idx, 1); else list.push(iso);
-    });
-    if (byDate) say(byRule ? 'Se quitó la exclusión de la fecha, pero ' + nice + ' sigue excluido por la regla de los ' + weekdayPlural(iso) + '.' : nice + ' vuelve a contar como día programado.');
-    else say(nice + ' queda excluido: no suma ni rompe la racha.');
-    renderAll({ focus: true });
+  function toggleToday() {
+    var today = ui.today(), st = calc.dayStatus(today, cfg(), today);
+    if (st === 'excluded' || st === 'before-start' || st === 'future') return;
+    var adding = st !== 'attended';
+    setAttendance(today, adding);
+    var streak = calc.computeStreaks(cfg(), today);
+    view = monthOf(today);
+    focusIso = today;
+    say((adding ? 'Asistencia de hoy registrada' : 'Asistencia de hoy quitada') + '. Racha actual: ' + plural(streak.current, 'día', 'días') + '.');
+    renderAll();
+    var btn = q('[data-act="today-toggle"]');
+    if (btn) btn.focus({ preventScroll: true });
   }
 
   function setStart(value) {
@@ -267,7 +245,7 @@
     }
     err.hidden = true; err.textContent = ''; input.removeAttribute('aria-invalid'); input.setAttribute('aria-describedby', 'cal-start-hint');
     store.update(function (s) { s.attendance.start = iso; });
-    say('El seguimiento ahora empieza el ' + ui.dateLong(iso) + '. La racha se recalculó.');
+    say('El seguimiento ahora empieza el ' + ui.dateShort(iso) + '. La racha se recalculó.');
     renderAll();
   }
 
@@ -281,7 +259,7 @@
     else if (calc.expandRange(from, to).length >= 366 && calc.addDays(from, 365) < to) msg = 'El rango máximo es de un año.';
     if (msg) {
       err.innerHTML = ui.icon.alert + '<span>' + msg + '</span>'; err.hidden = false;
-      (from ? q('#cal-ex-to') : q('#cal-ex-from')).focus();
+      ui.focusSoft(from ? q('#cal-ex-to') : q('#cal-ex-from'));
       return;
     }
     err.hidden = true; err.textContent = '';
@@ -309,17 +287,10 @@
         if (a === 'prev' || a === 'next') {
           view = { y: view.y, m: view.m + (a === 'next' ? 1 : -1) };
           if (view.m < 0) { view.m = 11; view.y--; } else if (view.m > 11) { view.m = 0; view.y++; }
-          focusIso = null; renderAll();
-        } else if (a === 'today') { view = monthOf(ui.today()); focusIso = ui.today(); renderAll(); }
-        return;
-      }
-
-      var preset = e.target.closest('[data-preset]');
-      if (preset) {
-        var p = PRESETS.filter(function (x) { return x.id === preset.getAttribute('data-preset'); })[0];
-        store.update(function (s) { s.attendance.excludedWeekdays = p.days.slice(); });
-        say(p.days.length ? 'Se excluyen: ' + p.label.toLowerCase() + '.' : 'Ya no se excluye ningún día de la semana.');
-        renderAll();
+          focusIso = null; hint(); renderAll();
+        } else if (a === 'goto-today') {
+          view = monthOf(ui.today()); focusIso = ui.today(); renderAll();
+        } else if (a === 'today-toggle') toggleToday();
         return;
       }
 
@@ -330,22 +301,18 @@
         store.update(function (s) { s.attendance.excludedDates = s.attendance.excludedDates.filter(function (d) { return !drop.has(d); }); });
         say('Se quitó la exclusión de ' + rangeLabel(from, to) + '.');
         renderAll();
-        var list = q('#cal-ex-list'), nextBtn = list.querySelector('[data-remove-from]');
-        (nextBtn || q('#cal-ex-from')).focus();
+        var nextBtn = q('#cal-ex-list').querySelector('[data-remove-from]');
+        (nextBtn || q('#cal-ex-from')).focus({ preventScroll: true });
       }
     });
 
     host.addEventListener('change', function (e) {
       var t = e.target;
-      if (t.name === 'cal-mode') {
-        mode = t.value;
-        host.classList.toggle('is-exclude-mode', mode === 'exclude');
-        say(mode === 'exclude' ? 'Ahora, al tocar un día lo excluyes o lo incluyes de nuevo. La asistencia no cambia.' : 'Ahora, al tocar un día registras o quitas tu asistencia.');
-      } else if (t.name === 'cal-wd') {
+      if (t.name === 'cal-wd') {
         var list = ui.qsa('input[name="cal-wd"]:checked', host).map(function (cb) { return +cb.value; });
         store.update(function (s) { s.attendance.excludedWeekdays = list; });
         var names = WEEK.filter(function (w) { return list.indexOf(w.n) >= 0; }).map(function (w) { return w.long.toLowerCase(); });
-        say(names.length ? 'Días de la semana excluidos: ' + names.join(', ') + '.' : 'Ya no se excluye ningún día de la semana.');
+        say(names.length ? 'Días de descanso fijo: ' + names.join(', ') + '.' : 'Ya no hay días de descanso fijo.');
         renderAll();
       } else if (t.id === 'cal-start') {
         setStart(t.value);
@@ -391,12 +358,12 @@
     show: function () {
       var c = cfg();
       if (!c.start) {
-        // Primera visita: el seguimiento empieza hoy. Se puede cambiar abajo.
+        // Primera visita: el seguimiento empieza hoy. Tocar un día anterior mueve el inicio hasta ese día.
         store.update(function (s) { s.attendance.start = ui.today(); });
-        say('El seguimiento empezó hoy. Cambia la fecha de inicio en los ajustes si quieres contar desde antes.');
       }
       view = monthOf(ui.today());
       focusIso = null;
+      hint();
       renderAll();
     }
   };

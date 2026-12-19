@@ -8,60 +8,87 @@
 
 .timetable { border: 1px solid var(--c-seam); background: var(--c-void); }
 
-/* Selector de día (teléfono) */
-.tt-filter { display: flex; gap: 4px; padding: 6px 4px; border-bottom: 1px solid var(--c-seam); overflow-x: auto; scrollbar-width: none; }
-.tt-filter::-webkit-scrollbar { display: none; }
-.tt-chip {
-  position: relative; /* el texto sr-only de cada chip queda dentro del carril con scroll y no ensancha la página */
-  flex: 1 1 0; min-width: 40px; min-height: 44px; padding: 0 2px;
+/* ---------- Cartelera: un selector de día y la lista de ese día ----------
+ * Teléfono: siete botones en fila y la lista debajo. Pantalla ancha: los siete días en columna y la lista a la derecha. */
+.tt-days { display: flex; gap: 4px; padding: 6px 4px; border-bottom: 1px solid var(--c-seam); }
+.tt-day {
+  position: relative; /* el texto solo para lectores queda dentro del botón y no ensancha la página */
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px;
+  display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--c-seam); border-radius: var(--r); background: transparent;
   font-weight: 600; color: var(--c-ash);
-  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease;
   touch-action: manipulation;
 }
-.tt-chip:active { transform: scale(0.96); }
-.tt-chip[aria-pressed='true'] { background: var(--c-bone); border-color: var(--c-bone); color: var(--c-void); }
-
-.tt-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
-.tt-day { display: none; position: relative; }
-.tt-day.is-active { display: block; animation: tt-in 220ms var(--ease-out); }
-@keyframes tt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.tt-day-name { position: relative; padding: 10px 16px 6px; font-family: var(--f-display); font-weight: 800; font-size: 1.375rem; line-height: 1; text-transform: uppercase; }
-.tt-today { font-family: var(--f-text); font-weight: 600; font-size: 0.8125rem; text-transform: none; color: var(--c-ash); margin-left: 6px; }
-.tt-day.is-today::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
-  background: #fff; box-shadow: var(--led-glow);
+.tt-day:active { transform: scale(0.96); }
+.tt-day[aria-selected='true'] { background: var(--c-bone); border-color: var(--c-bone); color: var(--c-void); }
+.tt-day.is-today::before { content: ''; position: absolute; left: 6px; right: 6px; top: -1px; height: 2px; background: var(--c-ember); }
+.tt-day-long, .tt-day-count {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-/* Teléfono: hora, clase y duración en una sola fila */
+.tt-day-today { font-weight: 600; }
+
+.tt-panel { min-width: 0; }
+.tt-panel-head { display: none; }
+.tt-list { display: block; }
 .tt-session {
-  display: grid; grid-template-columns: 4.25rem 1fr auto; align-items: baseline; column-gap: 12px;
-  width: 100%; min-height: 52px; padding: 8px 16px;
+  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
+  width: 100%; min-height: 54px; padding: 8px 16px;
   text-align: left; background: transparent; border: 0; border-top: 1px solid var(--c-seam);
   transition: background-color 140ms ease;
   touch-action: manipulation;
 }
+.tt-list li:first-child .tt-session { border-top: 0; }
 .tt-session:active { background: var(--c-slab-2); }
-.tt-time { font-family: var(--f-display); font-weight: 800; font-size: 1.75rem; line-height: 1; }
-.tt-name { font-weight: 600; font-size: 1.0625rem; }
-.tt-dur { font-size: 0.875rem; color: var(--c-ash); }
-.tt-empty { padding: 16px; border-top: 1px solid var(--c-seam); color: var(--c-ash); }
-@media (hover: hover) and (pointer: fine) { .tt-session:hover { background: var(--c-slab); } .tt-chip:hover { border-color: var(--c-edge); } }
+.tt-info { display: grid; gap: 1px; min-width: 0; }
+.tt-time { font-family: var(--f-display); font-weight: 800; font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tt-name { font-weight: 700; font-size: 1.0625rem; line-height: 1.2; }
+.tt-dur { font-size: 0.875rem; line-height: 1.3; color: var(--c-ash); }
+.tt-go { width: 18px; height: 18px; color: var(--c-ash); flex: none; transition: transform 160ms var(--ease-out), color 160ms ease; }
+.tt-empty { padding: 20px 16px; color: var(--c-ash); }
+@media (hover: hover) and (pointer: fine) {
+  .tt-session:hover { background: var(--c-slab); }
+  .tt-session:hover .tt-go { transform: translateX(3px); color: var(--c-bone); }
+  .tt-day:not([aria-selected='true']):hover { border-color: var(--c-edge); }
+}
 
 @media (min-width: 900px) {
-  .tt-filter { display: none; }
-  .tt-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .tt-day { display: block; border-left: 1px solid var(--c-seam); }
-  .tt-day:first-child { border-left: 0; }
-  .tt-day.is-active { animation: none; }
-  .tt-day-name { font-size: 1.375rem; padding: clamp(8px, 1.6svh, 14px) 12px clamp(6px, 1svh, 10px); }
-  /* La marca «hoy» no empuja las sesiones: todas las columnas arrancan a la misma altura */
-  .tt-today { position: absolute; right: 12px; top: 50%; transform: translateY(-40%); margin: 0; font-size: 0.75rem; }
-  /* Pantalla ancha: la hora y la duración arriba, el nombre debajo */
-  .tt-session { grid-template-columns: 1fr auto; grid-template-rows: auto auto; row-gap: 2px; min-height: 0; padding: clamp(7px, 1.5svh, 14px) 12px; }
-  .tt-time { font-size: 1.625rem; }
-  .tt-dur { grid-column: 2; grid-row: 1; font-size: 0.8125rem; }
-  .tt-name { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
+  .timetable { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); }
+  .tt-days { flex-direction: column; gap: 0; padding: 0; border-bottom: 0; border-right: 1px solid var(--c-seam); }
+  .tt-day {
+    flex: 1 1 auto; justify-content: space-between; gap: 12px;
+    min-height: 0; padding: clamp(8px, 1.5svh, 14px) 18px;
+    border: 0; border-bottom: 1px solid var(--c-seam); border-radius: 0;
+    text-align: left; color: var(--c-bone);
+  }
+  .tt-day:last-child { border-bottom: 0; }
+  .tt-day:active { transform: none; }
+  .tt-day-short { display: none; }
+  .tt-day-long, .tt-day-count { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
+  .tt-day-long { font-weight: 700; font-size: 1.0625rem; }
+  .tt-day-today { margin-left: 8px; font-weight: 600; font-size: 0.8125rem; color: var(--c-ash); }
+  .tt-day-count { font-weight: 400; font-size: 0.875rem; color: var(--c-ash); }
+  .tt-day.is-empty .tt-day-count { color: var(--c-dim); }
+  .tt-day[aria-selected='true'] { background: var(--c-slab); border-color: var(--c-seam); color: var(--c-bone); }
+  .tt-day[aria-selected='true']::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; right: auto; width: 2px; height: auto; background: #fff; box-shadow: var(--led-glow); }
+  .tt-day.is-today:not([aria-selected='true'])::before { display: none; }
+  .tt-day[aria-selected='true'] .tt-day-today, .tt-day[aria-selected='true'] .tt-day-count { color: var(--c-ash); }
+  @media (hover: hover) and (pointer: fine) { .tt-day:not([aria-selected='true']):hover { background: var(--c-slab); } }
+
+  .tt-panel { display: flex; flex-direction: column; }
+  .tt-panel-head { display: flex; align-items: baseline; gap: 12px; padding: clamp(10px, 2svh, 20px) 24px clamp(8px, 1.4svh, 14px); border-bottom: 1px solid var(--c-seam); }
+  .tt-panel-title { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.75rem, 3.4svh, 2.5rem); line-height: 1; text-transform: uppercase; }
+  .tt-today { font-family: var(--f-text); font-weight: 600; font-size: 0.875rem; text-transform: none; color: var(--c-ash); }
+  .tt-panel-count { margin-left: auto; font-size: 0.9375rem; color: var(--c-ash); }
+  .tt-session { grid-template-columns: 6rem minmax(0, 1fr) auto; column-gap: 20px; min-height: 0; padding: clamp(8px, 1.6svh, 18px) 24px; }
+  .tt-time { font-size: clamp(1.75rem, 4svh, 2.5rem); }
+  .tt-name { font-size: 1.25rem; }
+  .tt-dur { font-size: 0.9375rem; }
+  .tt-empty { padding: 28px 24px; }
 }
+
+/* Marca «hoy» compartida con la vista por día del diálogo */
+.tt-today { font-family: var(--f-text); font-weight: 600; font-size: 0.8125rem; text-transform: none; color: var(--c-ash); margin-left: 6px; }
 
 /* Diálogo: catálogo de clases */
 .class-grid { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--c-seam); }

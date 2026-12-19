@@ -51,6 +51,19 @@
     window.setTimeout(function () { live.textContent = message; }, 40);
   };
 
+  /* Da el foco sin mover la página. Solo si el elemento queda tapado por la cabecera o fuera de la ventana (por ejemplo, el primer
+   * campo con error al pulsar «Calcular») lo acerca, y lo hace de golpe, sin animación. */
+  ui.focusSoft = function (el) {
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    var header = document.getElementById('site-header');
+    var top = (header ? header.offsetHeight : 60) + 12;
+    var r = el.getBoundingClientRect();
+    if (r.top < top || r.bottom > window.innerHeight - 12) {
+      window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(top, window.innerHeight * 0.3)), behavior: 'instant' });
+    }
+  };
+
   /* ---------- Iconos mínimos en línea (marcas funcionales, no decorativas) ---------- */
   ui.icon = {
     check: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
@@ -130,7 +143,7 @@
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = tabs[(i - 1 + tabs.length) % tabs.length];
         else if (e.key === 'Home') next = tabs[0];
         else if (e.key === 'End') next = tabs[tabs.length - 1];
-        if (next) { e.preventDefault(); next.focus(); onActivate(next); }
+        if (next) { e.preventDefault(); next.focus({ preventScroll: true }); onActivate(next); }
       });
     });
   };

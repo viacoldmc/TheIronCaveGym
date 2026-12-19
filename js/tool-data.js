@@ -36,12 +36,13 @@
   }
 
   function renderStatus() {
-    var st = store.status;
+    var st = store.status, sum = summary(store.get());
     var html;
-    if (!st.available) html = '<div class="callout callout-warn">' + ui.icon.alert + '<p><strong>Este navegador no permite guardar.</strong> Lo que registres solo vive mientras la página siga abierta. Descarga una copia antes de cerrar si quieres conservarlo.</p></div>';
+    if (!st.available) html = '<div class="callout callout-warn">' + ui.icon.alert + '<p><strong>Este navegador no permite guardar.</strong> Lo que registres solo vive mientras la página siga abierta. Descarga una copia antes de cerrar.</p></div>';
     else if (st.writeError) html = '<div class="callout callout-warn">' + ui.icon.alert + '<p><strong>No se pudo guardar el último cambio.</strong> Puede que el almacenamiento del navegador esté lleno o bloqueado. Descarga una copia para no perderlo.</p></div>';
-    else html = '<div class="callout">' + ui.icon.info + '<p><strong>Se guarda solo en este navegador.</strong> Si limpias los datos del sitio, usas otro navegador o cambias de equipo, no estará. No hay cuenta ni sincronización.</p></div>';
-    q('#data-status').innerHTML = html + '<h3>Lo que hay guardado ahora</h3>' + summaryList(summary(store.get()));
+    else html = '';
+    q('#data-status').innerHTML = html +
+      '<p class="data-state"><strong>Guardado ahora:</strong> ' + plural(sum.marks, 'asistencia', 'asistencias') + ', datos corporales ' + (sum.profile ? 'guardados' : 'vacíos') + ', 1RM ' + (sum.oneRm ? 'guardada' : 'vacía') + '.</p>';
   }
 
   function download() {
@@ -72,6 +73,7 @@
         '<button type="button" class="btn btn-ghost" data-act="import-no">Cancelar</button></div>';
       box.hidden = false;
       say('Archivo leído. Confirma para reemplazar tus datos actuales.');
+      ui.focusSoft(box.querySelector('[data-act="import-no"]'));
     };
     reader.readAsText(file);
   }
@@ -84,23 +86,23 @@
       '<div class="form-actions"><button type="button" class="btn btn-danger" data-act="delete-yes">Sí, borrar</button>' +
       '<button type="button" class="btn btn-ghost" data-act="delete-no">No, conservar</button></div>';
     box.hidden = false;
-    box.querySelector('[data-act="delete-no"]').focus();
+    box.querySelector('[data-act="delete-no"]').focus({ preventScroll: true });
   }
 
   function mount() {
     host = document.getElementById('datos-mount');
     host.innerHTML =
-      '<div class="data-grid">' +
-        '<section class="data-card" aria-labelledby="dc-status"><h3 id="dc-status" class="sr-only">Estado del almacenamiento</h3><div id="data-status"></div></section>' +
-        '<section class="data-card" aria-labelledby="dc-export"><h3 id="dc-export">Descargar una copia</h3>' +
-          '<p>Un archivo .json con tu asistencia, tus datos corporales y tu 1RM. Sirve para pasarlos a otro navegador o para tener un respaldo.</p>' +
+      '<div id="data-status"></div>' +
+      '<div class="data-rows">' +
+        '<section class="data-row" aria-labelledby="dc-export"><div><h3 id="dc-export">Descargar una copia</h3>' +
+          '<p>Un archivo .json con tu asistencia, tus datos corporales y tu 1RM.</p></div>' +
           '<button type="button" class="btn btn-secondary" data-act="export">Descargar copia</button></section>' +
-        '<section class="data-card" aria-labelledby="dc-import"><h3 id="dc-import">Restaurar desde una copia</h3>' +
-          '<p>Elige un archivo que hayas descargado aquí. Antes de reemplazar nada te muestro lo que contiene.</p>' +
-          '<div class="field"><label for="data-file">Archivo de copia (.json)</label><input class="input file-input" id="data-file" type="file" accept="application/json,.json"></div>' +
+        '<section class="data-row" aria-labelledby="dc-import"><div><h3 id="dc-import">Restaurar desde una copia</h3>' +
+          '<p>Antes de reemplazar nada verás lo que contiene el archivo.</p></div>' +
+          '<div class="field data-file-field"><label class="sr-only" for="data-file">Archivo de copia (.json)</label><input class="input file-input" id="data-file" type="file" accept="application/json,.json"></div>' +
           '<div class="confirm-box" id="data-import-confirm" hidden></div></section>' +
-        '<section class="data-card" aria-labelledby="dc-delete"><h3 id="dc-delete">Borrar datos</h3>' +
-          '<p>Esto solo afecta a este navegador. En la demostración no hay copia en ningún servidor.</p>' +
+        '<section class="data-row" aria-labelledby="dc-delete"><div><h3 id="dc-delete">Borrar datos</h3>' +
+          '<p>Solo afecta a este navegador. No hay copia en ningún servidor.</p></div>' +
           '<div class="form-actions"><button type="button" class="btn btn-ghost" data-act="ask-att">Borrar la asistencia</button>' +
           '<button type="button" class="btn btn-ghost" data-act="ask-all">Borrar todo</button></div>' +
           '<div class="confirm-box" id="data-delete-confirm" hidden></div></section>' +
@@ -116,7 +118,7 @@
       else if (act === 'ask-all') { confirmKind = 'all'; renderConfirm(); }
       else if (act === 'delete-no') {
         var opener = q('[data-act="' + (confirmKind === 'all' ? 'ask-all' : 'ask-att') + '"]');
-        confirmKind = null; renderConfirm(); if (opener) opener.focus();
+        confirmKind = null; renderConfirm(); if (opener) opener.focus({ preventScroll: true });
       }
       else if (act === 'delete-yes') {
         var kind = confirmKind;
@@ -125,7 +127,7 @@
         else store.update(function (s) { s.attendance = store.defaults().attendance; });
         renderConfirm(); renderStatus();
         say(kind === 'all' ? 'Se borraron todos tus datos de este navegador.' : 'Se borró tu asistencia. El calendario empezará de cero la próxima vez que lo abras.');
-        var first = q('[data-act="export"]'); if (first) first.focus();
+        var first = q('[data-act="export"]'); if (first) first.focus({ preventScroll: true });
       }
       else if (act === 'import-yes') {
         var result = store.importJSON(pendingImport);
@@ -134,12 +136,12 @@
         q('#data-file').value = '';
         renderStatus();
         say(result.ok ? 'Datos restaurados desde la copia.' : result.reason, !result.ok);
-        q('[data-act="export"]').focus();
+        q('[data-act="export"]').focus({ preventScroll: true });
       }
       else if (act === 'import-no') {
         pendingImport = null; q('#data-import-confirm').hidden = true; q('#data-file').value = '';
         say('Restauración cancelada. No cambió nada.');
-        q('#data-file').focus();
+        q('#data-file').focus({ preventScroll: true });
       }
     });
     q('#data-file').addEventListener('change', function (e) { readFile(e.target.files && e.target.files[0]); });

@@ -57,11 +57,11 @@ Cada sección cambia de forma a propósito:
 
 1. **Hero:** pantalla completa, titular centrado ("The" chico y espaciado sobre "Iron Cave" gigante), barra de luz y dos botones. Sin párrafos.
 2. **Croquis:** herramienta ancha con panel lateral que alterna lista de zonas y detalle (modo Experiencia).
-3. **Planes:** matriz comparativa (no tarjetas), cuatro planes siempre a la vista.
-4. **Clases:** columnas por día, densas, estilo cartelera.
+3. **Planes:** cuatro tarjetas con una frase y tres puntos cada una (en teléfono, una fila por plan). El detalle y la matriz comparativa viven en la ventana, no en la página: la sección muestra lo mínimo para elegir. *Razón:* la tabla completa saturaba la pantalla.
+4. **Clases:** un día a la vez. Siete pestañas con el día de hoy marcado y la lista de sesiones de ese día; en pantalla ancha, los días en columna a la izquierda con la barra de luz en el elegido. *Razón:* la cartelera de siete columnas ponía las 20 sesiones de la semana en pantalla a la vez.
 5. **Acceso a Mi Cueva (entre Clases y Visítanos):** un solo botón enorme en naranja, centrado, con una línea de descripción debajo ("Características para usuarios" y qué incluye). Repite la barra naranja que cruza el arco del logo. Es el único bloque grande de naranja de la página, a propósito: asegura que el área personal no se pase por alto aunque no se vea el botón de la cabecera.
 6. **Visítanos:** dos columnas asimétricas con horario real.
-7. **Mi Cueva:** barra lateral de herramientas + panel de trabajo (modo Operar).
+7. **Mi Cueva:** fila de herramientas + panel de trabajo (modo Operar). Cada calculadora son dos pasos (datos, resultado) con indicador numerado; el resultado se calcula al pulsar, no mientras se escribe. El calendario muestra primero la racha y el botón de hoy, y deja los ajustes plegados.
 
 Cada sección pública cabe en una pantalla (alto de la ventana menos la cabecera) en computadora y teléfono. Los espacios verticales se calculan con `svh`, no con tamaños fijos.
 

@@ -102,12 +102,15 @@
     }
   };
 
+
   /* ---------- Formulario de datos corporales (macros e IMC) ----------
-   * cfg: { id, limits, sex, activity, goal, onChange(source), onSubmit() }
-   * Devuelve { values(), save(values), showErrors(errors, all), focusFirstError(errors), refresh() } */
+   * Es el paso 1 de cada calculadora: no calcula mientras escribes, así nada se mueve. Los errores salen al pulsar el botón
+   * y se quitan campo por campo en cuanto lo corriges.
+   * cfg: { id, sex, activity, goal, submitLabel, onSubmit() }
+   * Devuelve { values(), save(values), showErrors(errors), clearErrors(), focusFirstError(errors), focusFirst(), refresh() } */
   fields.bodyForm = function (host, cfg) {
-    var id = cfg.id, touched = {}, api = {};
-    var ORDER = ['age', 'sex', 'height', 'weight', 'activity', 'goal'];
+    var id = cfg.id, api = {};
+    var ORDER = ['age', 'height', 'weight', 'sex', 'activity', 'goal'];
 
     function profile() { return store.get().profile; }
     function q(sel) { return host.querySelector(sel); }
@@ -131,16 +134,19 @@
       var p = profile();
       var html = '<form class="calc-form" id="' + id + '-form" novalidate>' +
         '<div class="error-summary" id="' + id + '-summary" role="alert" tabindex="-1" hidden></div>' +
-        fields.segmented(id + '-units', 'Unidades', [{ value: 'metric', label: 'Métrico (kg, cm)' }, { value: 'imperial', label: 'Imperial (lb, ft, in)' }], p.units) +
-        fields.field('age', id + '-age', 'Edad', fields.input(id + '-age', { key: 'age', value: p.age === null ? '' : p.age, unit: 'años', inputmode: 'numeric', placeholder: '30' }));
+        fields.segmented(id + '-units', 'Unidades', [{ value: 'metric', label: 'Métrico (kg, cm)' }, { value: 'imperial', label: 'Imperial (lb, ft, in)' }], p.units, 'is-units') +
+        '<div class="form-grid">' +
+          fields.field('age', id + '-age', 'Edad', fields.input(id + '-age', { key: 'age', value: p.age === null ? '' : p.age, unit: 'años', inputmode: 'numeric', placeholder: '30' })) +
+          '<div class="measures" id="' + id + '-measures">' + measuresHTML(p) + '</div>' +
+        '</div>';
       if (cfg.sex) {
-        html += fields.segmented(id + '-sex', 'Sexo para la fórmula', [
-          { value: 'm', label: 'Hombre' }, { value: 'f', label: 'Mujer' }, { value: 'x', label: 'Prefiero no decir' }
-        ], p.sex, 'is-three') +
-          '<p class="field-hint" id="' + id + '-sex-hint">La fórmula suma una constante distinta según el sexo biológico. Con «Prefiero no decir» se usa el promedio de las dos.</p>' +
-          '<p class="field-error" id="' + id + '-sex-err" data-field="sex" hidden></p>';
+        html += '<div class="field" data-field="sex">' +
+          fields.segmented(id + '-sex', 'Sexo para la fórmula', [
+            { value: 'm', label: 'Hombre' }, { value: 'f', label: 'Mujer' }, { value: 'x', label: 'Prefiero no decir' }
+          ], p.sex, 'is-three') +
+          '<p class="field-hint" id="' + id + '-sex-hint">Solo cambia una constante de la fórmula.</p>' +
+          '<p class="field-error" id="' + id + '-sex-err" hidden></p></div>';
       }
-      html += '<div class="measures" id="' + id + '-measures">' + measuresHTML(p) + '</div>';
       if (cfg.activity) {
         html += fields.field('activity', id + '-activity', 'Nivel de actividad',
           '<select class="select" id="' + id + '-activity">' + Object.keys(calc.ACTIVITY).map(function (k) {
@@ -149,7 +155,9 @@
           }).join('') + '</select>');
       }
       if (cfg.goal) {
-        html += fields.segmented(id + '-goal', 'Objetivo', ['lose', 'maintain', 'gain'].map(function (k) { return { value: k, label: calc.GOALS[k].label }; }), p.goal, 'is-three');
+        html += '<div class="field" data-field="goal">' +
+          fields.segmented(id + '-goal', 'Objetivo', ['lose', 'maintain', 'gain'].map(function (k) { return { value: k, label: calc.GOALS[k].label }; }), p.goal, 'is-three') +
+          '<p class="field-error" id="' + id + '-goal-err" hidden></p></div>';
       }
       html += '<div class="form-actions"><button type="submit" class="btn btn-primary">' + (cfg.submitLabel || 'Calcular') + '</button>' +
         '<button type="button" class="btn btn-ghost" data-act="clear">Borrar estos datos</button></div></form>';
@@ -201,69 +209,82 @@
       });
     };
 
-    function errorFor(key, errors) {
-      var e = errors[key];
-      return e ? fields.message(key, e, profile().units) : '';
+    /* ---- Errores ---- */
+    function setKeyError(key, msg) {
+      var imperial = profile().units === 'imperial', el;
+      if (key === 'sex') {
+        el = q('#' + id + '-sex-err');
+        if (!el) return;
+        if (msg) { el.innerHTML = ui.icon.alert + '<span>' + ui.esc(msg) + '</span>'; el.hidden = false; }
+        else { el.hidden = true; el.textContent = ''; }
+      } else if (key === 'height') {
+        var he = q('#' + id + '-height-err');
+        var ins = imperial ? [q('#' + id + '-height-ft'), q('#' + id + '-height-in')] : [q('#' + id + '-height')];
+        if (msg) {
+          he.innerHTML = ui.icon.alert + '<span>' + ui.esc(msg) + '</span>'; he.hidden = false;
+          ins.forEach(function (i) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', he.id); });
+        } else {
+          he.hidden = true; he.textContent = '';
+          ins.forEach(function (i) { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); });
+        }
+      } else {
+        fields.setError(host, key, msg);
+      }
     }
 
-    api.showErrors = function (errors, all) {
+    function updateSummary(errors) {
+      var summary = q('#' + id + '-summary');
+      var n = errors ? ORDER.filter(function (k) { return errors[k] && (k !== 'sex' || cfg.sex); }).length : 0;
+      if (n) {
+        summary.innerHTML = ui.icon.alert + '<span>' + (n === 1 ? 'Falta o hay que corregir 1 dato' : 'Faltan o hay que corregir ' + n + ' datos') + ' para calcular.</span>';
+        summary.hidden = false;
+      } else summary.hidden = true;
+    }
+
+    api.showErrors = function (errors) {
       ORDER.forEach(function (key) {
         if (key === 'sex' && !cfg.sex) return;
-        var show = (all || touched[key]) && errors[key];
-        var msg = show ? errorFor(key, errors) : '';
-        if (key === 'sex') {
-          var el = q('#' + id + '-sex-err');
-          if (msg) { el.innerHTML = ui.icon.alert + '<span>' + ui.esc(msg) + '</span>'; el.hidden = false; }
-          else { el.hidden = true; el.textContent = ''; }
-        } else if (key === 'height') {
-          var he = q('#' + id + '-height-err'), imperial = profile().units === 'imperial';
-          var ins = imperial ? [q('#' + id + '-height-ft'), q('#' + id + '-height-in')] : [q('#' + id + '-height')];
-          if (msg) {
-            he.innerHTML = ui.icon.alert + '<span>' + ui.esc(msg) + '</span>'; he.hidden = false;
-            ins.forEach(function (i) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', he.id); });
-          } else {
-            he.hidden = true; he.textContent = '';
-            ins.forEach(function (i) { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); });
-          }
-        } else {
-          fields.setError(host, key, msg);
-        }
+        var e = errors[key];
+        setKeyError(key, e ? fields.message(key, e, profile().units) : '');
       });
-      var summary = q('#' + id + '-summary');
-      if (all) {
-        var n = Object.keys(errors).filter(function (k) { return k !== 'sex' || cfg.sex; }).length;
-        if (n) {
-          summary.innerHTML = ui.icon.alert + '<span>Faltan o hay que corregir ' + n + (n === 1 ? ' dato' : ' datos') + ' para calcular.</span>';
-          summary.hidden = false;
-        } else summary.hidden = true;
-      } else if (!Object.keys(errors).length) {
-        summary.hidden = true;
-      }
+      updateSummary(errors);
     };
+    api.clearErrors = function () { api.showErrors({}); };
 
-    api.focusFirstError = function (errors) {
-      var key = ORDER.filter(function (k) { return errors[k]; })[0];
-      if (!key) return;
+    function target(key) {
       var imperial = profile().units === 'imperial';
-      var target = {
+      return {
         age: '#' + id + '-age', height: imperial ? '#' + id + '-height-ft' : '#' + id + '-height', weight: '#' + id + '-weight',
         sex: 'input[name="' + id + '-sex"]', activity: '#' + id + '-activity', goal: 'input[name="' + id + '-goal"]'
       }[key];
-      var el = q(target);
-      if (el) el.focus();
-    };
+    }
 
-    api.touchAll = function () { ORDER.forEach(function (k) { touched[k] = true; }); };
-    api.reset = function () { touched = {}; };
+    api.focusFirstError = function (errors) {
+      var key = ORDER.filter(function (k) { return errors[k]; })[0];
+      if (key) ui.focusSoft(q(target(key)));
+    };
+    api.focusFirst = function () { ui.focusSoft(q('#' + id + '-age')); };
 
     /* Vuelve a leer el perfil guardado y repinta los campos (al entrar a la herramienta). */
-    api.refresh = function () { touched = {}; build(); bind(); };
+    api.refresh = function () { build(); bind(); };
+
+    function keyOf(el) {
+      var k = el.getAttribute && el.getAttribute('data-key');
+      if (k) return k.replace(/-ft$|-in$/, '');
+      if (el.matches && el.matches('select')) return 'activity';
+      if (el.name) return el.name.slice(id.length + 1);
+      return null;
+    }
 
     function bind() {
       var form = q('form');
 
+      /* Escribir no calcula ni mueve nada: solo quita el aviso del campo que estás corrigiendo. */
       form.addEventListener('input', function (e) {
-        if (e.target.matches('input[type="text"]')) cfg.onChange('input');
+        if (!e.target.matches('input[type="text"]')) return;
+        var key = keyOf(e.target);
+        if (key) setKeyError(key, '');
+        if (!form.querySelector('[aria-invalid="true"]') && !form.querySelector('[data-field="sex"] .field-error:not([hidden])')) q('#' + id + '-summary').hidden = true;
       });
       form.addEventListener('change', function (e) {
         var t = e.target;
@@ -273,22 +294,10 @@
           api.save(v);
           store.update(function (s) { s.profile.units = t.value; });
           q('#' + id + '-measures').innerHTML = measuresHTML(profile());
-          cfg.onChange('units');
           ui.announce('Unidades cambiadas a ' + (t.value === 'imperial' ? 'imperial: libras, pies y pulgadas' : 'métrico: kilos y centímetros') + '.');
           return;
         }
-        if (t.matches('select, input[type="radio"]')) {
-          var key = t.matches('select') ? 'activity' : (t.name.slice(id.length + 1));
-          touched[key] = true;
-          cfg.onChange('change');
-        }
-      });
-      form.addEventListener('focusout', function (e) {
-        var key = e.target.getAttribute && e.target.getAttribute('data-key');
-        if (!key) return;
-        key = key.replace(/-ft$|-in$/, '');
-        touched[key] = true;
-        cfg.onChange('blur');
+        if (t.matches('select, input[type="radio"]')) { var key = keyOf(t); if (key) setKeyError(key, ''); }
       });
       form.addEventListener('submit', function (e) { e.preventDefault(); cfg.onSubmit(); });
       form.querySelector('[data-act="clear"]').addEventListener('click', function () {
@@ -300,10 +309,9 @@
           if (cfg.goal) s.profile.goal = d.goal;
         });
         api.refresh();
-        cfg.onChange('clear');
         ui.announce('Datos borrados.');
-        var first = q('#' + id + '-age');
-        if (first) first.focus();
+        // El formulario se repinta: el foco vuelve al mismo botón y la página se queda donde está.
+        var again = q('[data-act="clear"]'); if (again) again.focus({ preventScroll: true });
       });
     }
 
@@ -311,11 +319,26 @@
     return api;
   };
 
-  /* Copia texto al portapapeles. Devuelve una promesa con true/false. */
+  /* Copia texto al portapapeles. Devuelve una promesa con true/false.
+   * Sin contexto seguro (por ejemplo al abrir el archivo directo desde el disco) o con el permiso negado, usa la vía clásica. */
+  function legacyCopy(text) {
+    var prev = document.activeElement, ok = false;
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (err) { ok = false; }
+    if (prev && prev.focus) { try { prev.focus({ preventScroll: true }); } catch (err) { /* sin acción */ } }
+    return ok;
+  }
   fields.copy = function (text) {
     if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
     }
-    return Promise.resolve(false);
+    return Promise.resolve(legacyCopy(text));
   };
 })(window.IC = window.IC || {});

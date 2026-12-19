@@ -91,6 +91,7 @@
     currentView = name;
     viewPublic.hidden = name !== 'public';
     viewPersonal.hidden = name !== 'personal';
+    document.documentElement.classList.toggle('is-personal', name === 'personal');
     if (changed) {
       var shown = name === 'public' ? viewPublic : viewPersonal;
       shown.classList.remove('view-enter'); void shown.offsetWidth; shown.classList.add('view-enter');

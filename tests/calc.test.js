@@ -292,4 +292,18 @@ test('Los planes cubren todas las filas de la comparación', () => {
   groups.forEach((g) => g.rows.forEach((r) => plans.forEach((p) => assert.ok(p.id in r.values, r.label + ' sin valor para ' + p.id))));
 });
 
+test('Cada plan tiene frase y tres puntos para su tarjeta, sin guiones largos', () => {
+  IC.data.plans.plans.forEach((p) => {
+    assert.ok(typeof p.tagline === 'string' && p.tagline.length > 10, p.id + ' sin frase');
+    assert.strictEqual(p.points.length, 3, p.id + ' debe tener tres puntos');
+    [p.tagline].concat(p.points).forEach((t) => assert.ok(!/[\u2013\u2014]/.test(t), p.id + ': guion largo en "' + t + '"'));
+  });
+});
+
+test('Cada día de la cartelera tiene su nombre largo y corto, y todas las sesiones caen en un día listado', () => {
+  const S = IC.data.schedule, keys = S.days.map((d) => d.key).sort().join();
+  assert.strictEqual(keys, '0,1,2,3,4,5,6');
+  S.classes.forEach((c) => c.sessions.forEach((s) => s.days.forEach((d) => assert.ok(S.days.some((x) => x.key === d), c.id + ' usa el día ' + d))));
+});
+
 console.log('\n' + passed + ' pruebas pasaron' + (process.exitCode ? ', con fallos.' : '.'));

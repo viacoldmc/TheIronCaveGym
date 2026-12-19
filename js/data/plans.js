@@ -5,7 +5,7 @@
  *   false  -> no incluido (se muestra un guion)
  *   texto  -> condición o límite
  *   ['texto largo', 'texto corto'] -> el corto se usa en teléfono, donde cada plan mide unos 60 px de ancho
- * `label` también admite ['largo', 'corto']. Precios en `price` (número entero, sin símbolo). La moneda se configura aquí. */
+ * `label` también admite ['largo', 'corto']. El texto corto solo se usa en la tabla de comparación; el detalle de cada plan siempre usa el largo. Precios en `price` (número entero, sin símbolo). La moneda se configura aquí. */
 (function (IC) {
   'use strict';
   IC.data = IC.data || {};
@@ -13,11 +13,20 @@
   IC.data.plans = {
     currency: 'MXN',
     locale: 'es-MX',
+    /* `tagline` y `points` salen de la tabla de abajo: son el resumen de cada tarjeta. Si cambias una condición, actualiza también su resumen. */
     plans: [
-      { id: 'roca', name: 'Roca', price: 590, people: 1 },
-      { id: 'hierro', name: 'Hierro', price: 890, people: 1 },
-      { id: 'acero', name: 'Acero', price: 1290, people: 1 },
-      { id: 'duo', name: 'Dúo', price: 1590, people: 2 }
+      { id: 'roca', name: 'Roca', price: 590, people: 1,
+        tagline: 'Para entrenar entre semana, a media jornada.',
+        points: ['Lunes a viernes, de 10 a 16 h', 'Sin permanencia mínima', 'Sin clases ni ciclismo'] },
+      { id: 'hierro', name: 'Hierro', price: 890, people: 1,
+        tagline: 'El horario completo, con clases incluidas.',
+        points: ['Todo el horario', '8 clases al mes en Sala Yunque', 'Estudio de ciclismo'] },
+      { id: 'acero', name: 'Acero', price: 1290, people: 1,
+        tagline: 'El que más incluye para una persona.',
+        points: ['Clases sin límite', 'Casillero fijo y 2 invitados al mes', 'Inscripción sin costo'] },
+      { id: 'duo', name: 'Dúo', price: 1590, people: 2,
+        tagline: 'Dos personas con una sola cuota mensual.',
+        points: ['Para 2 personas', 'Todo el horario', '8 clases al mes por persona'] }
     ],
     /* Planta baja, planta alta, boxeo y pista funcional entran en todos los planes: se avisa una vez al pie de la tabla. */
     allInclude: ['Precios en MXN por mes. Todos los planes incluyen planta baja, planta alta, boxeo y pista funcional.', 'En MXN. Todos incluyen ambas plantas, boxeo y pista funcional.'],

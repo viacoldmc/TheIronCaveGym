@@ -1,6 +1,73 @@
-/* Planes: una tabla con los cuatro planes a la vista, pensada para caber en una pantalla.
- * Los espacios verticales siguen al alto de la ventana (svh). En teléfono (menos de 760 px) cada plan mide unos 60 px,
+/* Planes. En la página: cuatro tarjetas (una fila en pantalla ancha, una lista en teléfono) que caben en una pantalla.
+ * En el diálogo: la tabla comparativa, el detalle de un plan y el formulario de simulación.
+ * Los espacios verticales siguen al alto de la ventana (svh). En la tabla, en teléfono (menos de 760 px) cada plan mide unos 60 px,
  * así que se usan los textos cortos (.t-short) y una letra más chica. */
+
+.classes-section .section-head-side .btn, .plans-section .section-head-side .btn { min-height: 44px; padding: 0 1.1rem; font-size: 0.9375rem; }
+
+/* ---------- Tarjetas de la página ---------- */
+.plan-grid { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--c-seam); background: var(--c-void); }
+.plan-card {
+  position: relative; display: grid; align-content: start; gap: 10px;
+  padding: 14px 16px; border-top: 1px solid var(--c-seam);
+}
+.plan-card:first-child { border-top: 0; }
+.plan-top { display: flex; align-items: baseline; gap: 10px; }
+.plan-card .plan-name { font-size: 1.75rem; line-height: 0.95; }
+.plan-card .plan-people { font-size: 0.8125rem; color: var(--c-ash); }
+.plan-card .plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; line-height: 1.05; }
+.plan-card .plan-price .amount, .pd-top .plan-price .amount { font-family: var(--f-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.plan-card .plan-price .amount { font-size: 1.5rem; }
+.plan-card .plan-price .per, .pd-top .plan-price .per { font-size: 0.8125rem; color: var(--c-ash); }
+.plan-tag { color: var(--c-ash); font-size: 0.875rem; line-height: 1.35; }
+.plan-points { display: none; }
+.plan-open .open-go { width: 18px; height: 18px; flex: none; }
+
+/* Teléfono: cada plan es una fila. Nombre y frase a la izquierda, precio y flecha a la derecha; toda la fila abre el plan. */
+@media (max-width: 759px) {
+  .plan-card {
+    grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'top price go' 'tag price go';
+    column-gap: 12px; row-gap: 2px; align-items: center; min-height: 72px; padding: 10px 14px;
+  }
+  .plan-top { grid-area: top; align-self: end; }
+  .plan-card .plan-people { display: none; }
+  .plan-card .plan-price { grid-area: price; flex-direction: column; align-items: flex-end; gap: 0; text-align: right; }
+  .plan-card .plan-price .per { font-size: 0.6875rem; }
+  .plan-tag { grid-area: tag; align-self: start; font-size: 0.8125rem; line-height: 1.25; }
+  .plan-open { grid-area: go; position: static; min-height: 44px; min-width: 32px; padding: 0; border: 0; background: transparent; }
+  .plan-open::after { content: ''; position: absolute; inset: 0; }
+  .plan-open .open-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .plan-card:has(.plan-open:focus-visible) { outline: 2px solid var(--c-bone); outline-offset: -2px; }
+  .plan-card:active { background: var(--c-slab); }
+}
+
+/* Pantalla ancha: cuatro tarjetas en fila, con resumen y un solo botón */
+@media (min-width: 760px) {
+  .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-card { gap: clamp(8px, 1.4svh, 14px); padding: clamp(14px, 2.6svh, 28px) clamp(16px, 2vw, 24px); border-top: 0; }
+  .plan-card:nth-child(n + 3) { border-top: 1px solid var(--c-seam); }
+  .plan-card:nth-child(even) { border-left: 1px solid var(--c-seam); }
+  .plan-card .plan-name { font-size: clamp(2rem, min(3.2vw, 5svh), 2.75rem); }
+  .plan-card .plan-price .amount { font-size: clamp(1.75rem, min(2.8vw, 4.4svh), 2.5rem); }
+  .plan-tag { font-size: 0.9375rem; min-height: 2.7em; }
+  .plan-points { display: grid; gap: clamp(4px, 0.9svh, 10px); padding-top: clamp(8px, 1.4svh, 14px); border-top: 1px solid var(--c-seam); font-size: 0.9375rem; line-height: 1.3; }
+  .plan-points li { display: flex; gap: 10px; align-items: flex-start; }
+  .plan-points .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--c-bone); }
+  .plan-open { margin-top: auto; justify-self: stretch; min-height: 44px; }
+  .plan-card { grid-auto-rows: auto; }
+  .plan-card .plan-open { align-self: end; }
+}
+@media (min-width: 900px) {
+  .plan-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plan-card:nth-child(n + 3) { border-top: 0; }
+  .plan-card:nth-child(even) { border-left: 0; }
+  .plan-card + .plan-card { border-left: 1px solid var(--c-seam); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .plan-card:hover { background: var(--c-slab); }
+}
+
+/* ---------- Diálogo: tabla, detalle y formulario ---------- */
 
 .plans-table-wrap { border: 1px solid var(--c-seam); background: var(--c-void); }
 .plans-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -12,12 +79,12 @@
 
 .plan-col { padding: clamp(6px, 1.4svh, 16px) 16px clamp(4px, 1svh, 10px); border-bottom: 1px solid var(--c-seam); vertical-align: top; background: var(--c-void); }
 /* Nombre y, si el plan es para más de una persona, el aviso en la misma línea; debajo el precio */
-.plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; }
-.plan-name { font-size: clamp(1.625rem, min(3.2vw, 4.8svh), 2.625rem); line-height: 0.95; }
-.plan-people { font-size: 0.8125rem; color: var(--c-ash); line-height: 1.2; }
-.plan-price { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; line-height: 1.1; }
-.plan-price .amount { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.25rem, min(2.2vw, 3.6svh), 1.875rem); font-variant-numeric: tabular-nums; }
-.plan-price .per { font-size: 0.8125rem; color: var(--c-ash); }
+.plans-table .plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; }
+.plans-table .plan-name { font-size: clamp(1.625rem, min(3.2vw, 4.8svh), 2.625rem); line-height: 0.95; }
+.plans-table .plan-people { font-size: 0.8125rem; color: var(--c-ash); line-height: 1.2; }
+.plans-table .plan-price { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; line-height: 1.1; }
+.plans-table .plan-price .amount { font-family: var(--f-display); font-weight: 800; font-size: clamp(1.25rem, min(2.2vw, 3.6svh), 1.875rem); font-variant-numeric: tabular-nums; }
+.plans-table .plan-price .per { font-size: 0.8125rem; color: var(--c-ash); }
 
 /* Nombre del grupo en vertical, a lo alto de sus filas */
 .group-tag {
@@ -54,12 +121,12 @@
   .plans-table .c-label { width: 25%; }
   .group-tag { width: 1.5rem; font-size: 0.75rem; letter-spacing: 0.04em; }
   .plan-col { padding: 6px 3px 5px 4px; }
-  .plan-head { grid-template-columns: minmax(0, 1fr); }
-  .plan-name { font-size: 1.3125rem; }
-  .plan-people { font-size: 0.6875rem; grid-row: 3; margin-top: 1px; }
-  .plan-price { flex-direction: column; margin-top: 2px; gap: 0; }
-  .plan-price .amount { font-size: 1.0625rem; }
-  .plan-price .per { font-size: 0.6875rem; }
+  .plans-table .plan-head { grid-template-columns: minmax(0, 1fr); }
+  .plans-table .plan-name { font-size: 1.3125rem; }
+  .plans-table .plan-people { font-size: 0.6875rem; grid-row: 3; margin-top: 1px; }
+  .plans-table .plan-price { flex-direction: column; margin-top: 2px; gap: 0; }
+  .plans-table .plan-price .amount { font-size: 1.0625rem; }
+  .plans-table .plan-price .per { font-size: 0.6875rem; }
   .plans-table tbody td, .plans-table tbody .row-label { padding: 3px 3px 3px 4px; }
   .plans-table tbody .row-label { padding-left: 8px; }
   .row-label, .cell-text { font-size: 0.75rem; line-height: 1.15; }
@@ -70,7 +137,30 @@
 }
 
 /* Diálogo de simulación */
-.dlg-plan { --dlg-w: 560px; }
+.dlg.dlg-plan { width: min(640px, calc(100vw - 24px)); }
+.dlg.dlg-plan[data-view='compare'] { width: min(980px, calc(100vw - 24px)); }
+.plan-view { outline: none; }
+.plan-view:focus-visible { outline: 2px solid var(--c-bone); outline-offset: 6px; }
+.dlg-plan .dlg-body { padding: clamp(16px, 2.6vw, 28px); }
+.dlg-plan[data-view='compare'] .dlg-body { padding: 0; }
+.dlg-plan[data-view='compare'] .plans-table-wrap { border-width: 0; }
+
+/* Detalle de un plan */
+.plan-detail { display: grid; gap: 22px; }
+.pd-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; }
+.pd-top .plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; line-height: 1.05; }
+.pd-top .plan-price .amount { font-size: clamp(2.5rem, 7vw, 3.5rem); }
+.pd-top .plan-tag { margin-top: 6px; font-size: 1rem; }
+.pd-group h3 { font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; line-height: 1; text-transform: uppercase; color: var(--c-ash); margin-bottom: 6px; }
+.pd-group dl { border-top: 1px solid var(--c-seam); }
+.pd-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 11px 0; border-bottom: 1px solid var(--c-seam); }
+.pd-row dt { color: var(--c-ash); }
+.pd-row dd { font-weight: 600; text-align: right; }
+.dv { display: inline-flex; align-items: center; gap: 8px; }
+.dv .ico { width: 18px; height: 18px; flex: none; }
+.dv-no { color: var(--c-dim); font-weight: 500; }
+.pd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.pd-foot .note { max-width: 46ch; }
 .plan-form { display: grid; gap: 18px; }
 .plan-done { display: grid; gap: 16px; justify-items: start; outline-offset: 6px; }
 .plan-done .display { font-size: 2.5rem; }

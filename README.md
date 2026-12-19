@@ -30,7 +30,7 @@ node tests/calc.test.js
 | Planes mensuales y simulación de solicitud | `js/plans.js`, `js/data/plans.js`, `css/plans.css` |
 | Sala de clases mixtas y horarios | `js/classes.js`, `js/data/schedule.js`, `css/schedule.css` |
 | Acceso destacado a Mi Cueva (botón grande entre Clases y Visítanos) | `index.html` (`#cueva`), `css/layout.css` (`.cueva-cta`) |
-| Mi Cueva (área personal) | `js/tool-*.js`, `js/fields.js`, `js/store.js`, `css/personal.css`, `css/forms.css` |
+| Mi Cueva (área personal) | `js/tool-*.js`, `js/wizard.js`, `js/fields.js`, `js/store.js`, `css/personal.css`, `css/forms.css` |
 | Fórmulas y reglas de racha (sin interfaz) | `js/calc.js`, `tests/calc.test.js` |
 
 Orden de la página: inicio, instalaciones, planes, clases, acceso a Mi Cueva y visítanos. Rutas: `#inicio`, `#instalaciones`, `#planes`, `#clases`, `#cueva`, `#visitanos` y, para el área personal, `#/mi-cueva` con `/asistencia`, `/macros`, `/imc`, `/rm1` y `/datos`.
@@ -40,7 +40,7 @@ Orden de la página: inicio, instalaciones, planes, clases, acceso a Mi Cueva y 
 Todo lo que se actualiza con frecuencia está en `js/data/`. No hay que tocar el código de las pantallas.
 
 - **`gym.js`**: nombre, dirección, correo, horario de apertura, textos de aviso de demostración y configuración del video del hero.
-- **`plans.js`**: moneda, los planes (columnas) y las filas de la comparación. En cada fila, `true` muestra una marca, `false` un guion y un texto muestra la condición. Un texto o una etiqueta puede darse como `['texto largo', 'texto corto']`: el corto se usa en teléfono, donde cada plan mide unos 60 px de ancho. Los cuatro planes se ven siempre a la vez; no hay selector.
+- **`plans.js`**: moneda, los planes y las filas de la comparación. Cada plan lleva `tagline` (una frase) y `points` (tres puntos cortos) para su tarjeta; el detalle y la comparación salen de las filas. En cada fila, `true` muestra una marca, `false` un guion y un texto muestra la condición. Un texto o una etiqueta puede darse como `['texto largo', 'texto corto']`: el corto se usa en la comparación en teléfono, donde cada plan mide unos 60 px de ancho. `node tests/calc.test.js` avisa si a un plan le falta frase, tiene menos o más de tres puntos, o le falta un valor en alguna fila.
 - **`schedule.js`**: la sala de clases y sus clases. Cada clase tiene `sessions` con días (`0` domingo a `6` sábado) y horas en formato de 24 h. `node tests/calc.test.js` avisa si dos clases se empalman o caen fuera del horario de apertura.
 - **`zones.js`**: plantas, zonas, textos y coordenadas del croquis.
 
@@ -79,12 +79,14 @@ La elección entre las dos versiones la hace `js/hero.js` con `matchMedia`, porq
 
 ## Mi Cueva: datos y cálculos
 
+Cada calculadora trabaja en dos pasos (`js/wizard.js`): **Tus datos** y **Tu resultado**. No calculan mientras se escribe, así la página no se mueve; los errores salen al pulsar el botón, junto al campo y en un resumen, y se quitan campo por campo al corregirlos. Del resultado se vuelve a los datos con "Cambiar mis datos", sin perder lo escrito. Las fórmulas, categorías y tablas largas van en un desplegable dentro del resultado.
+
 Los datos del área personal se guardan en `localStorage`, con la clave `ironcave.demo.v1`. Se quedan en ese navegador y en ese dispositivo, no hay cuenta ni sincronización, y se pierden si se borran los datos del sitio. En "Mis datos" se puede descargar una copia, restaurarla y borrar. La asistencia la marca la persona: el gimnasio no la verifica.
 
 - **Calorías y macros**: Mifflin-St Jeor para el metabolismo basal, factor de actividad, ajuste por objetivo (mantener, bajar 20 %, subir 10 %) y un mínimo de 1200 kcal. Proteína por kilo de peso, grasa 25 % de las calorías y carbohidratos con el resto.
 - **IMC**: categorías de la OMS solo para mayores de 18 años. En menores se muestra el número sin categoría.
 - **1RM**: fórmula de Epley, con tabla de porcentajes y aviso de fiabilidad (alta hasta 5 repeticiones, baja a partir de 11).
-- **Calendario**: los días excluidos no cuentan ni rompen la racha. Un día programado sin asistencia rompe la racha cuando termina. El día de hoy no la rompe mientras no acabe. La racha se calcula desde la fecha de inicio del seguimiento.
+- **Calendario**: arriba, racha actual, mejor racha y total; debajo, un solo botón para registrar o quitar la asistencia de hoy, y el mes. Tocar un día lo marca o lo quita (un día pasado anterior al inicio mueve la fecha de inicio hacia atrás; un día futuro o excluido solo explica por qué no se puede). El día de la semana de descanso y los rangos excluidos están en "Ajustes del seguimiento", plegado por defecto. Los días excluidos no cuentan ni rompen la racha. Un día programado sin asistencia rompe la racha cuando termina. El día de hoy no la rompe mientras no acabe. La racha se calcula desde la fecha de inicio del seguimiento.
 
 Las cifras son estimaciones orientativas y no sustituyen consejo médico ni de un profesional del deporte.
 
@@ -100,11 +102,11 @@ Antes de mostrar la landing, dos puertas de la cueva cierran la pantalla, una ba
 
 ## Una pantalla por sección
 
-Cada sección pública (instalaciones, planes, clases, el acceso a Mi Cueva y visítanos) mide una pantalla menos la cabecera fija y centra su contenido, tanto en computadora como en teléfono. Los espacios siguen al alto de la ventana (`svh`), definidos en `css/tokens.css` (`--screen-h`, `--pad-y`, `--head-gap`, `--h2-size`). Con ratón, la página se detiene sola al acercarse a cada sección (`scroll-snap`, solo con puntero fino); en pantallas táctiles no, para no pelear con el dedo.
+Cada sección pública (instalaciones, planes, clases, el acceso a Mi Cueva y visítanos) mide una pantalla menos la cabecera fija y centra su contenido, tanto en computadora como en teléfono. Los espacios siguen al alto de la ventana (`svh`), definidos en `css/tokens.css` (`--screen-h`, `--pad-y`, `--head-gap`, `--h2-size`). Con ratón, la página pública se detiene sola al acercarse a cada sección (`scroll-snap`, solo con puntero fino); en pantallas táctiles no, para no pelear con el dedo. En Mi Cueva el ajuste está apagado (`html.is-personal`): con él, pulsar botones o escribir hacía saltar la página.
 
 - **Croquis:** en pantalla ancha, el croquis a la izquierda (su alto sale del alto de la ventana) y a la derecha la lista de zonas, que se cambia por el detalle al elegir una zona (botón "Todas las zonas" o Escape para volver). En teléfono, croquis arriba y lista o detalle abajo; con una zona abierta el croquis se hace una franja para que todo quepa.
-- **Planes:** una sola tabla con los cuatro planes; los grupos de filas van con su nombre en vertical a la izquierda.
-- **Clases:** siete columnas en pantalla ancha, un día a la vez (con selector) en teléfono.
+- **Planes:** cuatro tarjetas con nombre, precio, una frase y tres puntos (en teléfono, una fila por plan). Cada tarjeta abre el detalle completo del plan en una ventana, con "Simular solicitud". El botón "Comparar los cuatro planes" abre la tabla completa en otra vista de la misma ventana; los grupos de filas llevan su nombre en vertical a la izquierda.
+- **Clases:** un día a la vez. Siete días como pestañas (el de hoy marcado y abierto al entrar) y debajo la lista de ese día; en pantalla ancha, los días van en una columna a la izquierda. Cada sesión abre su clase en una ventana.
 - **Medido:** caben en una pantalla desde 360 x 640 (teléfono) hasta 1920 x 1080, pasando por 375 x 664, 375 x 812, 412 x 915, 768 x 1024, 1024 x 768, 1280 x 720, 1366 x 650 y 1440 x 900. En ventanas más bajas (por ejemplo un teléfono en horizontal) la sección crece y se desplaza; nunca se recorta contenido.
 
 ## Barra de desplazamiento

@@ -61,39 +61,68 @@
     return null;
   };
 
-  /* ---------- Cartelera en la página ---------- */
+  /* ---------- Cartelera en la página ----------
+   * Un selector de día y la lista de ese único día. Al abrir la página queda elegido hoy.
+   * Pantalla ancha: los siete días en una columna a la izquierda. Teléfono: siete botones en una fila. */
+  var ttHost, ttTabs = [];
+
+  function dayCountText(n) { return n === 0 ? 'Sin clases' : n === 1 ? '1 clase' : n + ' clases'; }
+
+  function sessionRow(s, d) {
+    return '<li><button type="button" class="tt-session" data-class="' + s.cls.id + '" aria-label="' +
+      ui.esc(s.cls.name + ', ' + d.long + ' a las ' + s.time + ', ' + s.cls.minutes + ' minutos, ' + s.cls.level.toLowerCase() + '. Ver detalles') + '">' +
+      '<span class="tt-time">' + s.time + '</span>' +
+      '<span class="tt-info"><span class="tt-name">' + ui.esc(s.cls.name) + '</span>' +
+      '<span class="tt-dur">' + s.cls.minutes + ' min · ' + ui.esc(s.cls.level) + '</span></span>' +
+      '<svg class="tt-go" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></li>';
+  }
+
+  function renderPanel() {
+    var d = dayInfo[activeDay], today = new Date().getDay();
+    var list = sessionsOn(activeDay);
+    var panel = ttHost.querySelector('.tt-panel');
+    panel.setAttribute('aria-labelledby', 'tt-tab-' + activeDay);
+    panel.innerHTML =
+      '<div class="tt-panel-head"><h3 class="tt-panel-title">' + d.long + '</h3>' +
+      (activeDay === today ? '<span class="tt-today">hoy</span>' : '') +
+      '<span class="tt-panel-count">' + dayCountText(list.length) + '</span></div>' +
+      (list.length
+        ? '<ul class="tt-list">' + list.map(function (s) { return sessionRow(s, d); }).join('') + '</ul>'
+        : '<p class="tt-empty">Sin clases este día. Elige otro día para ver las sesiones.</p>');
+  }
+
+  function selectDay(day, focus) {
+    activeDay = day;
+    ttTabs.forEach(function (t) {
+      var on = +t.getAttribute('data-day') === day;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus({ preventScroll: true });
+    });
+    renderPanel();
+  }
+
   function renderTimetable() {
-    var host = document.getElementById('timetable');
+    ttHost = document.getElementById('timetable');
     var today = new Date().getDay();
     if (activeDay === null) activeDay = today;
 
-    var filter = '<div class="tt-filter" role="group" aria-label="Elegir día de la semana">' + S.days.map(function (d) {
-      return '<button type="button" class="tt-chip" data-day="' + d.key + '" aria-pressed="' + (d.key === activeDay) + '"><span aria-hidden="true">' + d.short + '</span><span class="sr-only">' + d.long + '</span></button>';
-    }).join('') + '</div>';
+    ttHost.innerHTML =
+      '<div class="tt-days" role="tablist" aria-label="Día de la semana" aria-orientation="vertical">' + S.days.map(function (d) {
+        var n = sessionsOn(d.key).length;
+        return '<button type="button" class="tt-day' + (d.key === today ? ' is-today' : '') + (n === 0 ? ' is-empty' : '') + '" role="tab" id="tt-tab-' + d.key + '" data-day="' + d.key + '" aria-controls="tt-panel"' + (d.key === today ? ' aria-current="date"' : '') + ' ' +
+          'aria-selected="' + (d.key === activeDay) + '" tabindex="' + (d.key === activeDay ? 0 : -1) + '">' +
+          '<span class="tt-day-short" aria-hidden="true">' + d.short + '</span><span class="tt-day-long">' + d.long + (d.key === today ? ' <span class="tt-day-today">hoy</span>' : '') + '</span>' +
+          '<span class="tt-day-count">' + dayCountText(n) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="tt-panel" id="tt-panel" role="tabpanel"></div>';
 
-    var grid = '<div class="tt-grid">' + S.days.map(function (d) {
-      var list = sessionsOn(d.key);
-      var rows = list.length
-        ? list.map(function (s) {
-            return '<li><button type="button" class="tt-session" data-class="' + s.cls.id + '" aria-label="' + ui.esc(s.cls.name + ', ' + d.long + ' a las ' + s.time + ', ' + s.cls.minutes + ' minutos. Ver detalles') + '">' +
-              '<span class="tt-time">' + s.time + '</span><span class="tt-name">' + ui.esc(s.cls.name) + '</span>' +
-              '<span class="tt-dur">' + s.cls.minutes + ' min</span></button></li>';
-          }).join('')
-        : '<li class="tt-empty">Sin clases este día.</li>';
-      return '<section class="tt-day' + (d.key === today ? ' is-today' : '') + (d.key === activeDay ? ' is-active' : '') + '" data-day="' + d.key + '" aria-labelledby="ttd-' + d.key + '">' +
-        '<h3 class="tt-day-name" id="ttd-' + d.key + '">' + d.long + (d.key === today ? ' <span class="tt-today">hoy</span>' : '') + '</h3><ul>' + rows + '</ul></section>';
-    }).join('') + '</div>';
+    ttTabs = ui.qsa('.tt-day', ttHost);
+    renderPanel();
 
-    host.innerHTML = filter + grid;
-
-    host.addEventListener('click', function (e) {
-      var chip = e.target.closest('.tt-chip');
-      if (chip) {
-        activeDay = +chip.getAttribute('data-day');
-        ui.qsa('.tt-chip', host).forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
-        ui.qsa('.tt-day', host).forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-day') === activeDay); });
-        return;
-      }
+    ttTabs.forEach(function (t) { t.addEventListener('click', function () { selectDay(+t.getAttribute('data-day')); }); });
+    ui.arrowTabs(ttTabs, function (t) { selectDay(+t.getAttribute('data-day')); });
+    ttHost.querySelector('.tt-panel').addEventListener('click', function (e) {
       var sess = e.target.closest('.tt-session');
       if (sess) classes.openDialog({ classId: sess.getAttribute('data-class'), opener: sess });
     });
@@ -142,7 +171,7 @@
       var on = t.getAttribute('data-view') === view;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on ? 0 : -1;
-      if (on) { body.setAttribute('aria-labelledby', t.id); if (focusTab) t.focus(); }
+      if (on) { body.setAttribute('aria-labelledby', t.id); if (focusTab) t.focus({ preventScroll: true }); }
     });
     body.innerHTML = view === 'clases' ? viewClasses() : viewDays();
     body.scrollTop = 0;
@@ -152,7 +181,9 @@
     setView('clases');
     var card = document.getElementById('cls-' + id);
     if (!card) return;
-    card.scrollIntoView({ block: 'start' });
+    // Solo se mueve el cuerpo del diálogo. scrollIntoView movía también la página que queda detrás.
+    var top = card.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12;
+    body.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
     card.classList.add('is-flash');
     card.focus({ preventScroll: true });
     window.setTimeout(function () { card.classList.remove('is-flash'); }, 1600);
